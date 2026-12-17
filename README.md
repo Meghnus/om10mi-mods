@@ -175,6 +175,9 @@ shown yet.
   white-balance data ([issue #3](https://github.com/Meghnus/om10mi-mods/issues/3)).
 - **Version 94:** the help text of one button-function option reads "Sector Sat". The colour wheel is centred in
   the EVF only approximately. Hiding looks (look pack builder) is not available.
+- **Version 94, cosmetic (text mismatch):** a few stock help texts show a colour-wheel sector name instead of
+  their own text. For example, the help on the Peaking On/Off page reads "Magenta". Only the label is wrong; the
+  setting itself works normally.
 - **Look pack builder:** optional, approximate (a colour matrix plus tone curves per look, not the LUT itself), and
   every look must keep the base picture mode of its slot. Hand-made packs are tested on the PC and on the author's
   camera for the cases listed in [looktool/README.md](looktool/README.md); other combinations are less tried.
