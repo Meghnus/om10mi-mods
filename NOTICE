@@ -66,8 +66,9 @@ Nothing below is bundled, except the CC BY-SA 4.0 look library folder described 
   (https://creativecommons.org/licenses/by-sa/4.0/); changes: the LUT was sampled and fitted to the camera's
   picture-mode parameters. No LUT file is shipped.
 
-* Gianluca Ligori HaldCLUT Collezione Completa - https://www.instagram.com/idrossidodisodio/ (IG
-  @idrossidodisodio and @things.eye.c) - CC BY-SA 4.0. 291 Lightroom Look profiles (.xmp, crs:RGBTable)
+* Gianluca Ligori HaldCLUT Collezione Completa - https://gianlucaligori.it/en/lightroom-presets/ (source of the
+  .xmp files; also https://www.instagram.com/idrossidodisodio/, IG @idrossidodisodio and @things.eye.c) -
+  CC BY-SA 4.0. 291 Lightroom Look profiles (.xmp, crs:RGBTable)
   derived from the RawTherapee Film Simulation Collection, converted and grouped into folders by Gianluca
   Ligori. Source of the tables in docs/lut/library (decoded, resampled to 17^3 uint8; 8-bit lookup tables and
   previews shipped separately in docs/lut/library under CC BY-SA 4.0 with their own LICENSE and

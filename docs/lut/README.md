@@ -30,7 +30,7 @@ OM / Olympus cameras: use these tools.
 
 The workbench and pack builder ship **291 film looks** in 10 categories (Polaroid 92, Fujifilm Color 62, Kodak Color 46, Creative & Altro 33,
 Fujifilm B&W 19, Kodak B&W 14, Ilford 14, Agfa 5, Rollei 4, Lomography 2); 65 are monochrome and carry a B&W badge. They are derived from
-the Lightroom Look profiles of the **Gianluca Ligori HaldCLUT Collezione Completa**, themselves derivatives of the **RawTherapee Film Simulation
+the Lightroom Look profiles of the **Gianluca Ligori HaldCLUT Collezione Completa** (<https://gianlucaligori.it/en/lightroom-presets/>), themselves derivatives of the **RawTherapee Film Simulation
 Collection** (Pat David, Pavlov Dmitry, Michael Ezra), under **CC BY-SA 4.0**.
 
 Files: `library/index.json` (search/category index, 130 kB); `library/tables/<id>.tbl` — decoded XMP RGB tables (32³, MD5 self-checked),

@@ -256,7 +256,7 @@ curves fitted to your LUT: close for gentle film-style LUTs, weaker for extreme 
    (the single-LUT page is [here](https://meghnus.github.io/om10mi-mods/lut/)).
 
    **Built-in film look library (CC BY-SA 4.0).** The look workbench and pack builder include 291 film looks derived from the RawTherapee
-   Film Simulation Collection (Lightroom Looks by Gianluca Ligori), browsable by category and search with CC0 photo previews. Selecting a look
+   Film Simulation Collection ([Lightroom Looks by Gianluca Ligori](https://gianlucaligori.it/en/lightroom-presets/)), browsable by category and search with CC0 photo previews. Selecting a look
    regenerates its `.cube` in the browser and runs the normal rank/fit/export flow. The library lives separately in `docs/lut/library/` with its
    own CC BY-SA 4.0 `LICENSE` and `ATTRIBUTION.txt`; looks fitted from these tables are derivatives and must be shared under CC BY-SA 4.0
    with the same credit. The pack builder supports both v132 (default) and v94 base releases and refuses mismatched image/pack bases.

@@ -13,6 +13,7 @@ I derivati vanno distribuiti con la stessa licenza (CC BY-SA 4.0), con attribuzi
 
 Attribution: Film simulation LUTs from the RawTherapee Film Simulation Collection (CC BY-SA 4.0);
 converted to Lightroom profiles and organized by Gianluca Ligori (IG @idrossidodisodio and @things.eye.c). Shared under CC BY-SA 4.0.
+Source of the .xmp files: https://gianlucaligori.it/en/lightroom-presets/
 
 I nomi delle pellicole (Kodak, Fujifilm, Polaroid, Ilford, Agfa, Lomography, Rollei...) appartengono ai rispettivi
 titolari e indicano solo la pellicola approssimata; sono interpretazioni percettive, non misure.
