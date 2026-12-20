@@ -5,8 +5,9 @@
     python om10mi_look.py --pack NAME.omlook.zip --base E1139999.BIN --out out_dir          (zip from the web panel: carries its LUT files)
     python om10mi_look.py --selftest --base E1139999.BIN
 
---base   the version 94 image built from YOUR OWN official firmware by om10mi.py (sha1 is checked). Or give --stock OLY_E_113_1400_0000_0000.BIN
-         and --om10mi path/to/om10mi.py: the release image is built first (a minute or so).
+--base   the unmodified v132 or v94 release image built from YOUR OWN official firmware by om10mi.py (sha1 is checked). A look pack
+         pins its base release; a single look file works on either. Or give --stock OLY_E_113_1400_0000_0000.BIN and --om10mi
+         path/to/om10mi.py: the release image is built first (--version 132 default, or 94; a minute or so).
 --slot   1..18 except 2; the slot's base mode must be the look's base mode (the tool lists the compatible slots).
 --lut    the source .cube / .xmp (its sha256 must equal source.sha256): the builder then re-scores the exact model against the target and
          refuses when it differs from the file's predicted dE by more than --gate (0.5). Without it the gate compares the browser model and
@@ -93,14 +94,14 @@ def run_pack(a, base):
     return 0
 
 
-def build_base_from_stock(stock_path, om10mi_path):
+def build_base_from_stock(stock_path, om10mi_path, version="132"):
     spec = importlib.util.spec_from_file_location("om10mi_public", om10mi_path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     with open(stock_path, "rb") as fh:
         stock = fh.read()
-    patch = mod.load_patch()
-    print("building the release image from your firmware (a minute or so) ...")
+    patch = mod.load_patch(version)
+    print("building the version %s release image from your firmware (a minute or so) ..." % version)
     image = mod.build_image(stock, patch)
     if hashlib.sha1(image).hexdigest() != patch["result_sha1"]:
         raise B.BuildError("the release image does not match the published hash")
@@ -116,9 +117,10 @@ def main(argv):
     ap.add_argument("--no-battery", action="store_true", help="(not recommended) skip the acceptance battery: the report says UNCHECKED")
     ap.add_argument("--index", type=int, default=0, help="which look of the file (default 0)")
     ap.add_argument("--slot", type=int, help="look slot 1..18 (not 2); default = `slot` of the look")
-    ap.add_argument("--base", help="version 94 image")
+    ap.add_argument("--base", help="unmodified v132 or v94 release image")
     ap.add_argument("--stock", help="your official firmware (builds the release image first; needs --om10mi)")
     ap.add_argument("--om10mi", help="path to om10mi.py of the public builder")
+    ap.add_argument("--version", choices=("94", "132"), default="132", help="release to build from --stock (default 132; --base accepts both releases)")
     ap.add_argument("--lut", help="source LUT of the look (sha256 must equal source.sha256)")
     ap.add_argument("--gate", type=float, default=B.GATE, help="refusal gate in dE (default %.1f)" % B.GATE)
     ap.add_argument("--name", help="menu name of the slot (default: the look's name; at most the slot's capacity, printable ASCII, no '@')")
@@ -133,7 +135,7 @@ def main(argv):
         if a.stock:
             if not a.om10mi:
                 ap.error("--stock needs --om10mi")
-            base = build_base_from_stock(a.stock, a.om10mi)
+            base = build_base_from_stock(a.stock, a.om10mi, a.version)
         elif a.base:
             with open(a.base, "rb") as fh:
                 base = fh.read()

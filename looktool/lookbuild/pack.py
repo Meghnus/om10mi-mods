@@ -145,7 +145,8 @@ def build_pack(base_bin, pack_path, lut_dir=None, gate=B.GATE, allow_other_base=
     pack = data["pack"]
     sha = hashlib.sha1(base_bin).hexdigest()
     if sha != pack["base"]["sha1"]:
-        raise PackError("this image (sha1 %s) is not the image the pack was made for (%s %s)" % (sha[:12], pack["base"].get("name", "?"), pack["base"]["sha1"][:12]))
+        raise PackError("this image (sha1 %s, %s) is not the image the pack was made for (%s %s). Choose the matching base release (v132 or v94) or load the matching release image"
+                        % (sha[:12], B.KNOWN_BASES.get(sha, "not a release image"), pack["base"].get("name", "?"), pack["base"]["sha1"][:12]))
     parts = B.check_base(base_bin, allow_other_base)
     p0b = bytearray(parts[0].plain())
     try:

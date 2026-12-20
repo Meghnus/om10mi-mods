@@ -24,7 +24,7 @@ you get.
 ## Quick start
 
 1. Download the release from the [Releases page](https://github.com/Meghnus/om10mi-mods/releases):
-   `om10mi-build.exe` (Windows, no Python needed) or `om10mi-mods-v94.zip` (any system, needs Python 3.10+).
+   `om10mi-build.exe` (Windows, no Python needed) or `om10mi-mods-v132.zip` (any system, needs Python 3.10+).
 2. Run it: double-click `om10mi-build.exe`, or unzip and double-click `om10mi-build.bat` (Windows) or
    `om10mi-build.command` (macOS), or run `./om10mi-build.sh` (Linux).
 3. Read and accept the OM Digital Solutions licence it shows. The builder downloads the official firmware 1.4
@@ -45,9 +45,42 @@ This repository contains **no firmware**. It holds a builder (`om10mi.py`) and a
 server to your PC, applies the edits, checks the result byte for byte, and writes one file that is ready to copy
 to an SD card. The firmware itself remains the property of OM Digital Solutions.
 
-There is a single release: **version 94**. It already includes everything listed in the version history below.
+There is a single release: **version 132**. It already includes everything listed in the version history below.
 
-## What is new in version 94
+## What is new in version 132
+
+Version 132 is the plain build of everything below; it does not need or touch the optional look pack builder.
+
+- **Eterna is split-toned.** Shadows lean teal, highlights lean amber (look 1 changed on purpose; it no longer looks like Eterna of version 94).
+- **Acros has a red filter.** Acros is black and white and now behaves as if a red filter were on the lens: blue darker, red and orange
+  lighter. It works in shooting (take the picture with Acros chosen; the live view does not show the effect). It wins over the
+  Monotone Filter menu setting.
+- **Focus peaking colours: White, Black, Yellow, Red.** The Peaking Color setting now offers four colours instead of two.
+  The choice is kept after power-off and shown in the live view.
+
+| Yellow | Red | Yellow |
+|---|---|---|
+| ![Yellow peaking](docs/img/peaking-yellow.jpg) | ![Red peaking](docs/img/peaking-red.jpg) | ![Yellow peaking, second scene](docs/img/peaking-yellow-2.jpg) |
+
+*Live view with a manual lens, photos of the camera screen by Meghnus, CC BY 4.0.*
+
+- **Film grain on the looks.** Every colour look's page (Picture Mode, highlight a look, right arrow) has a **Grainy Film** row:
+  **Off, +1, +2, +3, +4, +5** (loops both ways, no empty entries). Grain is added to the saved **JPEG** only: the live view does not
+  show grain, and RAW files are not changed. The row sits next to Contrast, Sharpness and Saturation, whose lists now show exactly
+  -2 to +2 with no empty entries (the saved values mean the same as before).
+- **The Peaking On/Off help text is correct** (it no longer shows a colour name such as "Magenta"). The same fix applies to the other
+  help texts that showed a colour-wheel sector name.
+- **Four looks replaced and a new Picture Mode order.** Version 132 is the image that was tested on the owner's camera, and it carries
+  the owner's look pack: look slots 6, 7, 9 and 13 (Classic Chrome, Classic Neg, Pro Neg Hi, CineStill 800 in version 94) are
+  now **Vivid Pop, Teal Orange, Matte Fade and Superia 200**, and the Picture Mode list shows these four after Gold 200
+  (all the other looks, and the i-Enhance / Vivid / Natural / Muted / Portrait rows, keep their places). They are fitted
+  looks like the others (a colour matrix plus tone curves; see the credits in NOTICE).
+- Not in 132: grain in the live view; grain in RAW; the look pack builder on the 132 image (it still works on the version 94 image,
+  see [looktool/README.md](looktool/README.md)).
+- Tested on one camera body; the grain row was tried in P / A / S / M, single drive, JPEG. Grain with RAW+JPEG, HDR, bracketing, video
+  and similar modes has not been tried.
+
+## What was new in version 94 (included in 132)
 
 - **RAW Data Edit bank rows work.** The Custom1 / Custom2 Sector / Hue / Sat / Light rows now change the developed picture
   (version 88 had a known problem there; it is fixed).
@@ -81,7 +114,9 @@ each with Hue, Saturation and Lightness (-7 to +7), with a live preview that mat
 
 Full key map and example recipes: [Color Wheel guide](docs/GUIDE-COLOR-WHEEL.md).
 
-## What version 94 contains
+## What version 132 contains
+
+(Everything in version 94, plus what is listed under *What is new in version 132* above.)
 
 **Film looks**
 - 14 film looks, each with its own colour matrix and tone curve.
@@ -173,25 +208,28 @@ shown yet.
 - **Lightroom shows a colour temperature about 250-300 K lower than the camera.** This is stock behaviour on
   the E-M10 (Lightroom re-derives Kelvin through Adobe's profile); this project does not change the
   white-balance data ([issue #3](https://github.com/Meghnus/om10mi-mods/issues/3)).
-- **Version 94:** the help text of one button-function option reads "Sector Sat". The colour wheel is centred in
+- **Version 132:** the help text of one button-function option reads "Sector Sat". The colour wheel is centred in
   the EVF only approximately. Hiding looks (look pack builder) is not available.
-- **Version 94, cosmetic (text mismatch):** a few stock help texts show a colour-wheel sector name instead of
-  their own text. For example, the help on the Peaking On/Off page reads "Magenta". Only the label is wrong; the
-  setting itself works normally.
+- **Version 132, grain:** it appears in the saved JPEG, not in the live view, and not in RAW files. The Acros red filter is
+  also not shown in the live view.
+- **Version 132 and the look pack builder:** the builder and the web pages work on both the **version 132** and the
+  **version 94** image (selectable; a pack only applies to the base it was made for). Packs on the 132 base pass the
+  same PC checks but have not yet been tested on a camera.
 - **Look pack builder:** optional, approximate (a colour matrix plus tone curves per look, not the LUT itself), and
   every look must keep the base picture mode of its slot. Hand-made packs are tested on the PC and on the author's
   camera for the cases listed in [looktool/README.md](looktool/README.md); other combinations are less tried.
 
 ## Version history
 
-Only milestones that were tried on a camera. The builder produces **only version 94**, which contains all
-earlier content; older versions are not offered.
+Only milestones that were tried on a camera. The builder produces **version 132** (and, for the look pack builder, version 94 with `--version 94`);
+version 132 contains all earlier content; other versions are not offered.
 
 **About the version numbers.** A version number is not a major/minor release number and does not measure how
 many features were added. It counts test builds: every image that was built, audited and staged for a camera
 trial gets the next number, including small fixes and builds that were rejected. A jump from 56 to 94
 therefore means many rounds of fixing and testing (mostly on the colour wheel), not a long list of new features.
-Please mention the version number when you report an issue.
+Version 132 is the 132nd such build: the number is the build (folder) count that was built and tested on the owner's camera, not a
+feature counter or a "2nd major release". Please mention the version number when you report an issue.
 
 | Version | Main content | Test status |
 |---|---|---|
@@ -204,9 +242,10 @@ Please mention the version number when you report an issue.
 | 57-86 | Colour wheel: internal test builds | Tested on the owner's camera; not released |
 | 87 | 56 + colour wheel in Color Creator (12 sectors, H/S/L), on-screen hint, COLOR WHEEL mode guide, own icons for the 4 new looks, Contrast/Gradation stability fix | Tested by running the camera code in a PC emulator, independently reviewed, then field-tested on the owner's camera |
 | 88 | 87 + per-look colour editor on each colour look's right-arrow page (User Hue On/Off/Reset, Sector, Hue, Sector Sat, Lightness); User Hue Reset moved there from the Custom page | Field-tested on the owner's camera; known RAW Data Edit bank-row problem (fixed in 94) |
-| **94** | 88 + RAW Data Edit bank rows fixed, colour wheel centred in the EVF, WB in Color Creator, SCP C/S/Sat sync, per-look C/S/Sat rows; optional look pack builder (`looktool/`) and web pages (`docs/lut/`) | The code was field-tested on the owner's camera (as the base of look-pack builds); the plain version 94 image is the same code without the look-pack layer. **This is what the builder makes.** |
+| 94 | 88 + RAW Data Edit bank rows fixed, colour wheel centred in the EVF, WB in Color Creator, SCP C/S/Sat sync, per-look C/S/Sat rows; optional look pack builder (`looktool/`) and web pages (`docs/lut/`) | The code was field-tested on the owner's camera (as the base of look-pack builds); the plain version 94 image is the same code without the look-pack layer. Still buildable with `--version 94`; the look pack builder works on it. |
+| **132** | 94 + split-toned Eterna, Acros with red filter, peaking colours White / Black / Yellow / Red, Grainy Film row (Off, +1 .. +5) on the looks (JPEG only), correct help texts, clean value lists for Contrast / Sharpness / Saturation / Grainy Film | Each step (116 to 132) was checked on the PC in an emulator, audited, and field-tested on the owner's camera. **This is what the builder makes.** |
 
-## Look pack builder and LUT import (optional, new in version 94)
+## Look pack builder and LUT import (optional, new in version 94; works on v132 and v94)
 
 Turn a `.cube` or Adobe Creative Profile `.xmp` into an approximate camera look, put it into a look slot of your choice,
 rename looks and change the Picture Mode order. The camera has no 3D-LUT stage, so a look is a colour matrix plus tone
@@ -215,9 +254,15 @@ curves fitted to your LUT: close for gentle film-style LUTs, weaker for extreme 
 1. In the browser (nothing is uploaded): the [look list manager](https://meghnus.github.io/om10mi-mods/lut/panel.html) ranks
    the base picture modes against your LUT, fits, previews and exports a pack file
    (the single-LUT page is [here](https://meghnus.github.io/om10mi-mods/lut/)).
-2. Still in the browser: pick your own official firmware (or the unmodified version 94 image) and press **Build firmware**; the page builds the card
+
+   **Built-in film look library (CC BY-SA 4.0).** The look workbench and pack builder include 291 film looks derived from the RawTherapee
+   Film Simulation Collection (Lightroom Looks by Gianluca Ligori), browsable by category and search with CC0 photo previews. Selecting a look
+   regenerates its `.cube` in the browser and runs the normal rank/fit/export flow. The library lives separately in `docs/lut/library/` with its
+   own CC BY-SA 4.0 `LICENSE` and `ATTRIBUTION.txt`; looks fitted from these tables are derivatives and must be shared under CC BY-SA 4.0
+   with the same credit. The pack builder supports both v132 (default) and v94 base releases and refuses mismatched image/pack bases.
+2. Still in the browser: pick your own official firmware (or an unmodified v132 / v94 release image) and press **Build firmware**; the page builds the card
    file with the same Python builder (run in WebAssembly, no upload) and gives you a zip with `DCOLYMP/E1139999.BIN`, `HOW-TO-FLASH.txt` and your
-   pack (`.omlook.zip`, to change your looks later). Or on your PC: `looktool/om10mi_look.py` applies the pack to the version 94 image you built from your own official firmware.
+   pack (`.omlook.zip`, to change your looks later). Or on your PC: `looktool/om10mi_look.py` applies the pack to the v132 (default) or v94 image you built from your own official firmware.
 
 Details, limits and licences: [looktool/README.md](looktool/README.md) and [docs/lut/README.md](docs/lut/README.md). Three CC0
 example LUTs and an example pack are in `looktool/examples/`. Hiding looks is not available.

@@ -2,74 +2,177 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>LUT to E-M10 Mark I camera look (om10mi-lut)</title>
+<title>Look workbench: LUT to E-M10 Mark I camera look (om10mi)</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>LUT &rarr; E-M10 Mk I camera look <small>om10mi-lut, model cm-v2-web1</small></h1>
-<p class="note">Everything runs in this page. Your LUT and photos are read from disk into memory and never uploaded (CSP: no external connections). The model holds only our own measured per-mode parameters. Scores are <b>model predictions</b>, not camera results.</p>
-<p class="note"><b>New:</b> <a href="panel.html">look list manager</a> (reorder and rename the Picture Mode list, replace several looks, export a pack file for <code>looktool/om10mi_look.py --pack</code>). This page stays the single-LUT workbench.</p>
-<p class="warn"><b>Disclaimer.</b> Unofficial, for the Olympus OM-D E-M10 Mark I (model 0x1130, firmware 1.4) only. This page never talks to a camera and does not contain, produce or distribute any firmware. It writes a small <i>look file</i> (our own fitted numbers). Turning that file into a firmware image is done on your own PC with your own copy of the official firmware (<a href="https://github.com/Meghnus/om10mi-mods">om10mi-mods</a>); flashing a modified image is at your own risk, can make the camera unusable and voids support. Scores are model predictions, not camera results. No affiliation with or endorsement by OM Digital Solutions / Olympus.</p>
-<p>Status: <span id="status">loading...</span></p>
+<a class="skip" href="#workbench">Skip to the workbench</a>
 
-<section>
-<h2>1. Target LUT</h2>
-<p><input type="file" id="file" accept=".cube,.xmp"> or sample (CC0):
-<button data-sample="teal_orange.cube">teal_orange</button>
-<button data-sample="matte_fade.cube">matte_fade</button>
-<button data-sample="vivid_pop.cube">vivid_pop</button></p>
-<p>Table applied in: <select id="space"><option value="display">display sRGB</option><option value="prophoto">ProPhoto (sRGB gamma)</option></select>
-&nbsp; Reference:
-<label><input type="radio" name="ref" id="ref_syn" checked> synthetic set</label>
-<label><input type="radio" name="ref" id="ref_jpeg"> my picture <input type="file" id="jpeg" accept="image/jpeg,image/png"></label></p>
-<p>Licence of your file: <select id="lic"><option>unknown</option><option>own work</option><option>CC0-1.0</option><option>CC BY 4.0</option><option>CC BY-SA 4.0</option><option>CC BY-NC-SA 4.0</option><option>all rights reserved</option></select>
-Author / source (credit): <input id="lic_by" size="46" maxlength="80" placeholder="e.g. Pat David, Pavlov Dmitry, Michael Ezra (RawTherapee Film Simulation Collection)">
-<span id="licnote" class="warn2"></span></p>
-<p id="lutinfo" class="info"></p>
+<header class="top">
+  <a class="brand" href="index.html">om10mi <span>look workbench</span></a>
+  <nav class="nav" aria-label="Pages">
+    <a href="#library">Library</a>
+    <a href="#rank">Rank &amp; fit</a>
+    <a href="panel.html">Pack builder</a>
+  </nav>
+  <p id="status" class="status" role="status">loading...</p>
+  <div class="seg" role="group" aria-label="Theme">
+    <button type="button" data-theme-set="auto" aria-pressed="true">Auto</button>
+    <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+  </div>
+</header>
+
+<main id="workbench" class="page">
+
+<section class="intro" aria-labelledby="page-title">
+  <h1 id="page-title">A LUT in.<br>A camera look out.</h1>
+  <div class="intro-side">
+    <p class="lead">The om10mi look workbench turns a colour LUT, or one of the 291 film looks in the library, into a fitted picture-mode look for the <b>Olympus OM-D E-M10 Mark I</b>. Choose a look, rank the camera's base modes, fit a colour matrix and tone curves in our camera model, compare before and after, and export a look file for your own camera.</p>
+    <p class="privacy">Everything runs in this page: your LUTs and photos are read from disk into memory and never uploaded, and the page contacts no other server. Scores are model predictions, not camera results. Unofficial; for model 0x1130, firmware 1.4 only.</p>
+    <p class="intro-cta"><a class="btn primary" href="#library">Browse the look library</a> <a class="textlink" href="#own_details">or load your own .cube / .xmp</a></p>
+  </div>
 </section>
 
-<section>
-<h2>2. Base ranking (stage 1, all candidates)</h2>
-<p id="rankinfo" class="info"></p>
-<table id="rank"><thead><tr><th>#</th><th>candidate</th><th>mode</th><th>dE00</th><th>% &lt; 5</th><th>dE after matrix refit</th><th>dE after full fit</th></tr></thead><tbody></tbody></table>
-<p><button id="refit">Quick matrix refit of the selected row</button> <span id="refitinfo" class="info"></span></p>
-<h3>Full fit (matrix + tone curves, in Web Workers)</h3>
-<p><button id="fit">Fit selected row</button> <button id="fit3">Fit top 3 rows in parallel</button> <button id="cancel" disabled>Cancel</button>
-<label><input type="checkbox" id="guard" checked> highlight-clip guard (blend the tone toward stock when a +0.5 EV probe clips more than stock + 1 pp)</label></p>
-<div id="fitprogress" class="fitprogress"></div>
-<p id="fitinfo" class="info"></p>
+<section id="library" class="card sec" aria-labelledby="h-library">
+  <div class="sec-head">
+    <h2 id="h-library"><span class="num">1</span>Choose a look</h2>
+    <p id="sourcecredit" class="sourcecredit" aria-live="polite">No look loaded yet.</p>
+  </div>
+  <p class="hint lib-credit">Film looks from the <b>RawTherapee Film Simulation Collection</b> (Pat David, Pavlov Dmitry, Michael Ezra) as Lightroom profiles by <b>Gianluca Ligori</b>, <a href="library/LICENSE">CC BY-SA 4.0</a>. Changes: RGB tables decoded from the XMP files, resampled 32<sup>3</sup> &rarr; 17<sup>3</sup> 8-bit; card previews and the larger detail view render each look on a CC0 1.0 photograph supplied by the site owner (<a href="library/ATTRIBUTION.txt">attribution and changes</a>).</p>
+  <div id="library_mount"><p class="hint">Loading the look library...</p></div>
+  <p class="lib-sel"><button type="button" id="libcube" class="btn quiet" hidden>Download the .cube for this look</button> <span class="hint">The command-line builder re-scores the look from this file; keep it with the look file.</span></p>
+
+  <details id="own_details" class="own">
+    <summary>Use your own LUT (.cube or Adobe Creative Profile .xmp)</summary>
+    <div class="own-body">
+      <p><input type="file" id="file" accept=".cube,.xmp"> or a CC0 sample:
+        <button type="button" class="btn quiet small" data-sample="teal_orange.cube">teal_orange</button>
+        <button type="button" class="btn quiet small" data-sample="matte_fade.cube">matte_fade</button>
+        <button type="button" class="btn quiet small" data-sample="vivid_pop.cube">vivid_pop</button></p>
+      <div class="own-grid">
+        <label class="fld">Table applied in
+          <select id="space"><option value="display">display sRGB</option><option value="prophoto">ProPhoto (sRGB gamma)</option></select></label>
+        <label class="fld">Licence of your file
+          <select id="lic"><option>unknown</option><option>own work</option><option>CC0-1.0</option><option>CC BY 4.0</option><option>CC BY-SA 4.0</option><option>CC BY-NC-SA 4.0</option><option>all rights reserved</option></select></label>
+        <label class="fld grow">Author / source (credit)
+          <input id="lic_by" size="46" maxlength="80" placeholder="e.g. Pat David, Pavlov Dmitry, Michael Ezra"></label>
+      </div>
+      <p id="licnote" class="hint warn-t"></p>
+      <p id="lutinfo" class="info"></p>
+    </div>
+  </details>
 </section>
 
-<section>
-<h2>3. Preview</h2>
-<p id="previewinfo" class="info"></p>
-<div class="triple">
-<figure><canvas id="c_target"></canvas><figcaption>Target: LUT applied to the base picture</figcaption></figure>
-<figure><canvas id="c_sim"></canvas><figcaption id="c_sim_label">Camera model</figcaption></figure>
-<figure><canvas id="c_heat"></canvas><figcaption>dE00 map (black 0 ... red 10)</figcaption></figure>
-</div>
-<p><button id="bench">Measure timings</button> <span id="benchinfo" class="info"></span></p>
+<section id="rank" class="card sec" aria-labelledby="h-rank">
+  <div class="sec-head">
+    <h2 id="h-rank"><span class="num">2</span>Rank and fit</h2>
+    <p class="hint">Scores are exposure-matched CIEDE2000 predictions of our camera model on the reference set, not camera results.</p>
+  </div>
+  <p id="rankinfo" class="info"></p>
+  <div class="tablewrap">
+    <table id="rank"><caption class="vh">Base candidates ranked by dE00</caption><thead><tr><th>#</th><th>candidate</th><th>mode</th><th>dE00</th><th>% &lt; 5</th><th>dE after matrix refit</th><th>dE after full fit</th></tr></thead><tbody></tbody></table>
+  </div>
+  <p class="row-actions"><button type="button" id="refit" class="btn quiet">Quick matrix refit of the selected row</button> <span id="refitinfo" class="info"></span></p>
+  <div class="fit-block">
+    <h3>Full fit: matrix + tone curves</h3>
+    <p class="row-actions"><button type="button" id="fit" class="btn primary">Fit selected row</button>
+      <button type="button" id="fit3" class="btn quiet">Fit top 3 rows in parallel</button>
+      <button type="button" id="cancel" class="btn quiet" disabled>Cancel</button></p>
+    <label class="check"><input type="checkbox" id="guard" checked> Highlight-clip guard (blend the tone toward stock when a +0.5 EV probe clips more than stock + 1 pp)</label>
+    <div id="fitprogress" class="fitprogress"></div>
+    <p id="fitinfo" class="info" role="status"></p>
+  </div>
 </section>
 
-<section>
-<h2>4. Look file (v2)</h2>
-<p>Name <input id="lutname" size="14" value="Web Look" maxlength="17"> <span class="note">(5 characters fit every slot; the checker reports the rest)</span> Slot <select id="slot"><option value="">ask in builder</option><option>1</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option></select>
-<button id="mk">Show</button> <button id="dl">Download look file</button> <button id="dlcube">Download 33^3 .cube of the target</button></p>
-<textarea id="lookjson" rows="14" cols="110" readonly></textarea>
-<p class="note">Build the image with <code>python looktool/om10mi_look.py --look FILE --slot N --base YOUR_E1139999.BIN --out DIR</code> (see README). The look file names your LUT (name, sha256) but never embeds it. Validate with <code>python fw/lut_stage1/lookfile/lookfile_check.py FILE</code>.</p>
+<section id="preview" class="card sec" aria-labelledby="h-preview">
+  <div class="sec-head">
+    <h2 id="h-preview"><span class="num">3</span>Preview and compare</h2>
+    <div class="seg" role="group" aria-label="Right side of the divider">
+      <button type="button" data-view="sim" aria-pressed="true">Camera model</button>
+      <button type="button" data-view="target" aria-pressed="false">LUT target</button>
+    </div>
+  </div>
+  <div class="photo-row">
+    <span class="photo-label">Reference set</span>
+    <div class="seg" role="group" aria-label="Reference set">
+      <label class="seg-lab"><input type="radio" name="ref" id="ref_syn" checked> synthetic scenes</label>
+      <label class="seg-lab"><input type="radio" name="ref" id="ref_jpeg"> my picture</label>
+    </div>
+    <input type="file" id="jpeg" accept="image/jpeg,image/png" aria-label="Choose a picture for the reference set and preview">
+    <span class="hint">Stays in this tab.</span>
+  </div>
+  <div class="preview-grid">
+    <div class="stage-col">
+      <div class="gate"><i></i><i></i><i></i><i></i>
+        <div id="stage" class="stage" role="slider" tabindex="0" aria-label="Before and after divider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <canvas id="c_orig" aria-label="Original picture"></canvas>
+          <div class="stage-r">
+            <canvas id="c_sim" class="view view-sim"></canvas>
+            <canvas id="c_target" class="view view-target"></canvas>
+          </div>
+          <span class="tag tag-l">Original</span>
+          <span class="tag tag-r" id="tag_r">Camera model</span>
+          <span class="grip" aria-hidden="true"></span>
+        </div>
+      </div>
+      <p class="stage-cap"><span id="c_sim_label">Camera model</span> &nbsp;·&nbsp; drag the divider or use the arrow keys</p>
+    </div>
+    <div class="preview-side">
+      <figure class="heat">
+        <canvas id="c_heat" aria-label="dE00 difference map"></canvas>
+        <figcaption>dE00 map: black 0, red 10</figcaption>
+      </figure>
+      <p id="previewinfo" class="info"></p>
+      <p class="row-actions"><button type="button" id="bench" class="btn quiet small">Measure timings</button></p>
+      <p id="benchinfo" class="info"></p>
+    </div>
+  </div>
 </section>
 
-<section><h2>Log</h2><pre id="log"></pre></section>
-<footer>
-<h2>Licences and credits</h2>
-<ul class="note">
-<li>This page and its scripts: Apache-2.0 (LICENSE). The model numbers <code>model-cm-v2-web1.json</code> (our own measurements of the camera's output behaviour, fitted to camera JPEGs) and the look files made from them: CC BY-NC-SA 4.0 (LICENSE-DATA), credit &ldquo;om10mi-mods, Meghnus, github.com/Meghnus/om10mi-mods&rdquo;. The model contains no firmware table or image.</li>
-<li>Built-in sample tables <code>teal_orange</code>, <code>matte_fade</code>, <code>vivid_pop</code>: made for this project, CC0 1.0.</li>
-<li>Third-party tables you load stay in your browser (read from disk, never uploaded, no network use: connect-src is limited to this site). The look file records the table's name, sha256 and the licence/credit you enter above; it never embeds the table. Tables under <b>CC BY / CC BY-SA</b> (for example Fuji film HaldCLUTs of the RawTherapee Film Simulation Collection, CC BY-SA 4.0, by Pat David, Pavlov Dmitry, Michael Ezra and others) need that credit wherever you share the look file or numbers; CC BY-SA makes them ShareAlike.</li>
-<li>Olympus, OM-D, E-M10 and Fujifilm film names are trademarks of their owners and appear only to describe compatibility or as names of colour looks.</li>
-</ul>
-<p class="note">Related projects: <a href="https://github.com/Meghnus/om10mi-mods">om10mi-mods</a> (the builder and the look slots) and <a href="https://github.com/Meghnus/oly-truepic-harness">oly-truepic-harness</a> (the firmware analysis harness). Many people asked for ports to other OM / Olympus cameras: use these tools.</p>
+<section id="export" class="card sec" aria-labelledby="h-export">
+  <div class="sec-head">
+    <h2 id="h-export"><span class="num">4</span>Export to camera</h2>
+    <p class="hint">The look file holds intent and our fitted numbers (cm-v2-web1), never a LUT or firmware.</p>
+  </div>
+  <div class="fields">
+    <label class="fld grow">Menu name
+      <input id="lutname" size="14" value="Web Look" maxlength="17">
+      <span class="hint">5 characters fit every slot; the checker reports the rest.</span></label>
+    <label class="fld">Slot
+      <select id="slot"><option value="">ask in builder</option><option>1</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option></select></label>
+  </div>
+  <p class="row-actions"><button type="button" id="mk" class="btn quiet">Show look file</button>
+    <button type="button" id="dl" class="btn primary">Download look file</button>
+    <button type="button" id="dlcube" class="btn quiet">Download working 33<sup>3</sup> .cube (resampled)</button></p>
+  <p id="export_source" class="hint"></p>
+  <textarea id="lookjson" rows="14" cols="110" readonly aria-label="Look file JSON"></textarea>
+  <p class="hint">Build on your PC with <code>python looktool/om10mi_look.py --look FILE --slot N --base YOUR_E1139999.BIN --out DIR</code> (see the pack builder for the in-browser route and for a multi-look pack). Validate with <code>python looktool/lookfile/lookfile_check.py FILE</code>.</p>
+  <p class="next-step"><a class="btn quiet" href="panel.html">Open the pack builder</a> <span class="hint">Import several looks, reorder the Picture Mode list, export a pack or build the firmware image in this browser (Pyodide, self-hosted).</span></p>
+</section>
+
+<section class="card sec log-card" aria-labelledby="h-log">
+  <h2 id="h-log">Log</h2>
+  <pre id="log"></pre>
+</section>
+
+</main>
+
+<footer class="legal">
+  <h2>Disclaimer</h2>
+  <p>Unofficial, for the Olympus OM-D E-M10 Mark I (model 0x1130, firmware 1.4) only. This page never talks to a camera and does not contain, produce or distribute any firmware. It writes a small <i>look file</i> (our own fitted numbers). Turning that file into a firmware image is done on your own PC with your own copy of the official firmware (<a href="https://github.com/Meghnus/om10mi-mods">om10mi-mods</a>); flashing a modified image is at your own risk, can make the camera unusable and voids support. Scores are model predictions, not camera results. No affiliation with or endorsement by OM Digital Solutions / Olympus.</p>
+  <h2>Licences and credits</h2>
+  <ul>
+    <li>This page and its scripts: Apache-2.0 (<a href="LICENSE">LICENSE</a>). The model numbers <code>model-cm-v2-web1.json</code> (our own measurements of the camera's output behaviour, fitted to camera JPEGs) and the look files made from them: CC BY-NC-SA 4.0 (<a href="LICENSE-DATA">LICENSE-DATA</a>), credit &ldquo;om10mi-mods, Meghnus, github.com/Meghnus/om10mi-mods&rdquo;. The model contains no firmware table or image.</li>
+    <li><b>Look library</b> (<code>library/</code>): CC BY-SA 4.0, kept separate from the code and data licences above. Film simulation LUTs from the RawTherapee Film Simulation Collection (CC BY-SA 4.0) by Pat David, Pavlov Dmitry and Michael Ezra; converted to Lightroom profiles and organised by Gianluca Ligori (IG @idrossidodisodio and @things.eye.c). Changes: RGB tables decoded from the XMP files, resampled 32<sup>3</sup> &rarr; 17<sup>3</sup> 8-bit; previews are 320&times;240 AVIF renderings of a 640&times;480 downscale of <code>sample-hedge.webp</code>, a CC0 1.0 photograph supplied and released for this use by the site owner (metadata stripped). See <a href="library/LICENSE">library/LICENSE</a> and <a href="library/ATTRIBUTION.txt">library/ATTRIBUTION.txt</a>. Looks fitted from library tables inherit the CC BY-SA 4.0 credit and ShareAlike terms when you share them.</li>
+    <li>Built-in sample tables <code>teal_orange</code>, <code>matte_fade</code>, <code>vivid_pop</code>: made for this project, CC0 1.0.</li>
+    <li>Third-party tables you load stay in your browser (read from disk, never uploaded, no network use: connect-src is limited to this site). The look file records the table's name, sha256 and the licence/credit you enter above; it never embeds the table. Tables under <b>CC BY / CC BY-SA</b> need that credit wherever you share the look file or numbers; CC BY-SA makes them ShareAlike.</li>
+    <li>Olympus, OM-D, E-M10 and film names (Kodak, Fujifilm, Polaroid, Ilford, Agfa, Rollei, Lomography) are trademarks of their owners and appear only to describe compatibility or as names of colour looks.</li>
+  </ul>
+  <p>Related projects: <a href="https://github.com/Meghnus/om10mi-mods">om10mi-mods</a> (the builder and the look slots) and <a href="https://github.com/Meghnus/oly-truepic-harness">oly-truepic-harness</a> (the firmware analysis harness). Many people asked for ports to other OM / Olympus cameras: use these tools.</p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

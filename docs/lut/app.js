@@ -7,10 +7,14 @@ import { rgb2lab, de2000 } from "./color.js";
 import { buildLookFile, sha256Hex, toneBlock } from "./lookfile.js";
 import { fitCandidate, makeHdrProbe, candidateFromCurves } from "./fit.js";
 import { FitPool, FitCancelled } from "./pool.js";
+import { loadLibraryIndex, mountLibrary, loadLibraryCube } from "./library.js";
+import { initTheme } from "./theme.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { model: null, lut: null, lutInfo: null, fileSha: null, fileName: "", licence: "", ranker: null, datasets: {}, refSource: "synthetic", jpeg: null,
-  stage1: null, selected: null, refit: null, fits: {}, hdr: null, pool: null, fitting: false, lt: null, timings: {}, previewSets: null };
+  stage1: null, selected: null, refit: null, fits: {}, hdr: null, pool: null, fitting: false, lt: null, timings: {}, previewSets: null,
+  libraryIndex: null, libraryItem: null, libraryCube: null, libApi: null, divider: 0.5, view: "sim", swept: false };
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function log(msg) { const el = $("log"); el.textContent += msg + "\n"; el.scrollTop = el.scrollHeight; console.log(msg); }
 const ms = (v) => (v < 10 ? v.toFixed(1) : v.toFixed(0)) + " ms";
@@ -60,17 +64,50 @@ function licenceNote() {
     "all rights reserved": "Not for redistribution: keep the look file and the built image for your own camera only." }[kind];
   el.textContent = t || "";
 }
-async function loadLut(text, fileName, bytes, licence = "") {
+async function loadLut(text, fileName, bytes, licence = "", displayName = "", extra = {}) {
   const t0 = performance.now();
   const info = await importLutText(text, fileName);
   state.timings.parseMs = performance.now() - t0;
   state.lut = info.lut33; state.lutInfo = info; state.fileName = fileName; state.licence = licence;
+  state.libraryItem = extra.item || null; state.libraryCube = extra.cube || null;
+  if (!state.libraryItem && state.libApi) state.libApi.select(null);
   state.fileSha = await sha256Hex(bytes);
   $("lutinfo").textContent = `${info.name} - ${info.kind}, native ${info.native.n}^3${info.exactNodes ? "" : " -> resampled to 33^3"}, parse ${ms(state.timings.parseMs)}` + (info.notes.length ? "; " + info.notes.join("; ") : "");
   $("space").value = info.space;
-  $("lutname").value = fileName.replace(/\.[^.]*$/, "").replace(/[^\x20-\x7e]/g, "").slice(0, 12);
+  $("lutname").value = (displayName || fileName.replace(/\.[^.]*$/, "")).replace(/[^\x20-\x7e]/g, "").slice(0, 17);
+  updateSourceUI();
   log(`loaded ${fileName}: ${info.kind} ${info.native.n}^3, parse ${ms(state.timings.parseMs)}, default space ${info.space}`);
   await rankNow();
+}
+
+function updateSourceUI() {
+  const sc = $("sourcecredit"), ex = $("export_source");
+  if (!sc) return;
+  sc.textContent = "";
+  const cubeBtn = $("libcube");
+  if (state.libraryItem && state.libraryIndex) {
+    const b = document.createElement("b");
+    b.textContent = state.libraryItem.name;
+    sc.append("Selected: ", b, " \u00b7 look library \u00b7 CC BY-SA 4.0 (RawTherapee Film Simulation Collection, XMP by Gianluca Ligori)");
+    ex.textContent = "Source: " + state.fileName + " (generated in the browser from the CC BY-SA 4.0 look library). Share any look fitted from it under CC BY-SA 4.0 with the same credit.";
+    if (cubeBtn) cubeBtn.hidden = false;
+  } else if (state.lut) {
+    const lic = licenceString();
+    const label = state.licence === "CC0-1.0" ? "built-in sample, CC0 1.0" : lic || "licence not set";
+    sc.textContent = "Loaded: " + state.fileName + " \u00b7 " + label;
+    ex.textContent = "Source: " + state.fileName + (lic ? " \u00b7 " + lic : "");
+    if (cubeBtn) cubeBtn.hidden = true;
+  } else {
+    sc.textContent = "No look loaded yet.";
+    ex.textContent = "";
+    if (cubeBtn) cubeBtn.hidden = true;
+  }
+}
+
+async function onLibraryLook(item) {
+  if (!state.libraryIndex) throw new Error("the look library is not loaded");
+  const cube = await loadLibraryCube(item, state.libraryIndex);
+  await loadLut(cube.text, cube.fileName, cube.bytes, state.libraryIndex.credit_short, item.name, { item, cube });
 }
 
 async function loadSample(name) {
@@ -167,11 +204,47 @@ async function drawPreview() {
   paint($("c_target"), tgt, set.w, set.h);
   paint($("c_sim"), sim, set.w, set.h);
   paint($("c_heat"), heat, set.w, set.h);
+  paint($("c_orig"), set.base, set.w, set.h);
+  const stage = $("stage");
+  if (stage) {
+    stage.style.setProperty("--ar", String(set.w / set.h));
+    stage.classList.add("ready");
+    if (!state.swept) { state.swept = true; sweepStage(); }
+  }
   const t4 = performance.now();
   state.timings.previewMs = t4 - t0;
   state.timings.preview = { px: n, lut: t1 - t0, camera: t2 - t1, dE: t3 - t2, paint: t4 - t3 };
   $("previewinfo").textContent = `Preview ${set.w}x${set.h} (${n} px): ${ms(t4 - t0)} total = LUT ${ms(t1 - t0)} + camera model ${ms(t2 - t1)} + dE map ${ms(t3 - t2)} + paint ${ms(t4 - t3)}. Mean dE of this picture ${(sum / n).toFixed(2)} (candidate ${cand.name}${state.fits[cand.name] ? ", fitted matrix + tone curves" : state.refit && state.refit.candidate === cand.name ? ", refit matrix" : ""}).`;
   $("c_sim_label").textContent = `Camera model: ${cand.name} (${cand.mode})`;
+}
+
+// ---- before/after divider and right-side view ---------------------------------------------------------------------------------
+function setDivider(v) {
+  state.divider = Math.max(0, Math.min(1, v));
+  const stage = $("stage");
+  if (!stage) return;
+  stage.style.setProperty("--d", String(state.divider));
+  stage.setAttribute("aria-valuenow", String(Math.round(state.divider * 100)));
+  stage.setAttribute("aria-valuetext", `${Math.round(state.divider * 100)} percent ${state.view === "target" ? "LUT target" : "camera look"} on the right`);
+}
+function updateStageView() {
+  const stage = $("stage");
+  if (!stage) return;
+  stage.dataset.view = state.view === "target" ? "target" : "sim";
+  document.querySelectorAll("button[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
+  const tag = $("tag_r");
+  if (tag) tag.textContent = state.view === "target" ? "LUT target" : "Camera model";
+  setDivider(state.divider);
+}
+function sweepStage() {
+  if (reduceMotion()) { setDivider(0.5); return; }
+  const stage = $("stage");
+  if (!stage) return;
+  stage.classList.add("sweep");
+  setDivider(1);
+  stage.getBoundingClientRect();
+  setDivider(0.5);
+  setTimeout(() => stage.classList.remove("sweep"), 650);
 }
 
 // ---- refit + export ---------------------------------------------------------------------------------------------------------
@@ -315,9 +388,43 @@ async function onJpeg(file) {
 }
 
 export async function init() {
+  initTheme();
   state.model = await loadModel();
   state.modelJson = await (await fetch("model-cm-v2-web1.json")).json();
   log(`model ${state.model.id}: ${state.model.candidates.length} candidates (${state.model.candidates.filter((c) => c.kind === "stock").length} stock modes + looks)`);
+  try {
+    state.libraryIndex = await loadLibraryIndex();
+    state.libApi = mountLibrary($("library_mount"), state.libraryIndex, { onSelect: onLibraryLook });
+    log(`look library: ${state.libraryIndex.looks.length} looks in ${state.libraryIndex.categories.length} categories (${state.libraryIndex.licence})`);
+  } catch (e) {
+    $("library_mount").textContent = "The look library could not be loaded: " + e.message;
+    log("library ERROR " + e.message);
+  }
+  document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () => { state.view = b.dataset.view; updateStageView(); }));
+  {
+    const stage = $("stage"); let on = false;
+    const at = (e) => { const b = stage.getBoundingClientRect(); setDivider((e.clientX - b.left) / b.width); };
+    stage.addEventListener("pointerdown", (e) => { if (!stage.classList.contains("ready") || e.button !== 0) return; on = true; stage.setPointerCapture(e.pointerId); at(e); });
+    stage.addEventListener("pointermove", (e) => { if (on) at(e); });
+    stage.addEventListener("pointerup", () => { on = false; });
+    stage.addEventListener("pointercancel", () => { on = false; });
+    stage.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 0.1 : 0.03;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") setDivider(state.divider - step);
+      else if (e.key === "ArrowRight" || e.key === "ArrowUp") setDivider(state.divider + step);
+      else if (e.key === "Home") setDivider(0);
+      else if (e.key === "End") setDivider(1);
+      else if (e.key === "PageUp") setDivider(state.divider + 0.1);
+      else if (e.key === "PageDown") setDivider(state.divider - 0.1);
+      else return;
+      e.preventDefault();
+    });
+    updateStageView();
+    setDivider(0.5);
+  }
+  $("libcube").onclick = () => {
+    if (state.libraryCube && state.libraryItem) download(state.libraryCube.fileName, state.libraryCube.text, "text/plain");
+  };
   $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const buf = new Uint8Array(await f.arrayBuffer()); try { await loadLut(new TextDecoder().decode(buf), f.name, buf, "@page"); } catch (err) { $("lutinfo").textContent = "Error: " + err.message; log("ERROR " + err.message); } };
   $("jpeg").onchange = async (e) => { const f = e.target.files[0]; if (f) await onJpeg(f); };
   document.querySelectorAll("button[data-sample]").forEach((b) => (b.onclick = () => loadSample(b.dataset.sample)));
@@ -329,12 +436,15 @@ export async function init() {
   $("fit3").onclick = () => doFit(state.stage1 ? state.stage1.ranking.slice(0, 3).map((e) => e.candidate) : []);
   $("cancel").onclick = cancelFit;
   $("guard").onchange = async () => { renderTable(); await drawPreview(); };
-  $("lic").onchange = licenceNote; licenceNote();
+  $("lic").onchange = () => { licenceNote(); updateSourceUI(); };
+  $("lic_by").oninput = () => updateSourceUI();
+  licenceNote();
+  updateSourceUI();
   $("mk").onclick = showExport;
   $("dl").onclick = async () => { const bad = licenceProblem(); if (bad) { $("licnote").textContent = bad; return; } await showExport(); download(($("lutname").value || "look").replace(/[^\w.-]+/g, "_") + ".look.json", state.lookText); };
   $("dlcube").onclick = () => { if (state.lut) download("lut33.cube", formatCube(state.lut, state.lutInfo.name), "text/plain"); };
   $("bench").onclick = bench;
-  window.lutweb = { licenceString, state, loadSample, rankNow, doRefit, doFit, cancelFit, fitView, showExport, bench, onJpeg, drawPreview, getDataset };
+  window.lutweb = { licenceString, state, loadSample, rankNow, doRefit, doFit, cancelFit, fitView, showExport, bench, onJpeg, drawPreview, getDataset, onLibraryLook, setDivider, updateStageView };
   $("status").textContent = "ready";
   window.__ready = true;
 }

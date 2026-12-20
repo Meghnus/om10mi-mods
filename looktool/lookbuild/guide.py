@@ -31,7 +31,7 @@ Read this once, then do it step by step. You flash at your own risk; nothing her
 Go back to the official firmware: make a folder DCOLYMP on the card, copy your own official OLY_E_113_1400_0000_0000.BIN into it, rename it to
 E1139999.BIN, and repeat steps 3 to 7.
 
-What changed in this image (compared with the standard version 94 image):
+What changed in this image (compared with the standard version %(version)s image):
 %(changes)s
 
 To change or add looks later: open the panel, Open pack, pick %(name)s.omlook.zip (in this zip, next to DCOLYMP), edit, and Build firmware again from the
@@ -66,7 +66,8 @@ def explain(e):
     if "has sha256" in m:
         return "A LUT file is not the one the look was made from.\nImport the original LUT again and build once more.\n(%s)" % m
     if "is not the image the pack was made for" in m:
-        return "This pack was made for a different release than this page builds.\nRe-create the pack with the current panel.\n(%s)" % m
+        return ("The image you picked does not match the pack's base release (v132 and v94 are not interchangeable).\n"
+                "Choose the matching base release in Export, export the pack again, or load the matching release image.\n(%s)" % m)
     if "hide is experimental" in m:
         return "Hiding looks is not available. Show the hidden looks again and build once more."
     if "pack refused by the checker" in m or "no `pack` block" in m or "cannot read the pack" in m:
@@ -84,15 +85,17 @@ def accepted_files(patch):
 
 
 def classify(data, patch, label="This file"):
-    """"stock" = the official v1.4 firmware (the version 94 image is built from it first), "release" = the unmodified version 94 image; anything else is refused.
+    """"stock" = the official v1.4 firmware (the chosen release image is built from it first), "release" = the unmodified chosen release image; anything else is refused.
     -> (kind, sha1)"""
     sha = hashlib.sha1(data).hexdigest()
+    version = B.VERSION_BY_SHA1.get(patch.get("result_sha1", ""), "?")
     hit = accepted_files(patch).get(sha)
     if hit is None or hit[1] != len(data):
-        raise Stop("%s is not the official v1.4 firmware or the unmodified v94 image (this file: %d bytes, sha1 %s...).\n"
-                   "Pick the official OLY_E_113_1400_0000_0000.BIN (always works). A file that already holds a look pack, a test image or a firmware of "
-                   "another model or version is never used.%s" % (label, len(data), sha[:8],
-                   "\nTo change looks, open the .omlook.zip you saved with it instead (panel: Open pack)." if len(data) == patch["result_size"] else ""))
+        raise Stop("%s is not the official v1.4 firmware or the unmodified version %s image (this file: %d bytes, sha1 %s...).\n"
+                   "Pick the official OLY_E_113_1400_0000_0000.BIN (builds the chosen release) or the unmodified %s release image. "
+                   "A file that already holds a look pack, a test image or a firmware of another model or version is never used.%s"
+                   % (label, version, len(data), sha[:8], version,
+                      "\nTo change looks, open the .omlook.zip you saved with it instead (panel: Open pack)." if len(data) == patch["result_size"] else ""))
     return hit[0], sha
 
 
@@ -111,7 +114,7 @@ def check_pack(pack_path, lut_dir):
     return data
 
 
-NO_CHANGE = "This file is the standard version 94 image (no look changes)."
+NO_CHANGE = "This file is the standard version %s image (no look changes)."
 
 
 def describe_changes(base, data):
@@ -136,30 +139,36 @@ def describe_changes(base, data):
 
 
 def build_all(stock, pack_path, lut_dir, say, label="This file"):
-    """-> dict(image, sha1, stock_sha1, battery=(n, failed)). Raises Stop with the plain-language reason; nothing is produced then."""
+    """-> dict(image, sha1, stock_sha1, battery=(n, failed), version). Raises Stop with the plain-language reason; nothing is produced then."""
     import om10mi as OM
-    patch = OM.load_patch()
     data = check_pack(pack_path, lut_dir)
+    base_info = (data.get("pack") or {}).get("base") or {}
+    base_sha = str(base_info.get("sha1", "")).lower()
+    version = B.VERSION_BY_SHA1.get(base_sha)
+    if not version:
+        raise Stop("The pack's base image sha1 %s is not a supported release (%s).\nRe-create the pack in the panel with v132 (default) or v94 as the base release."
+                   % (base_sha[:12] or "(missing)", ", ".join(sorted(set(B.VERSION_BY_SHA1.values())))))
+    patch = OM.load_patch(version)
     say("[1/3] Checking your file ...")
     kind, in_sha = classify(stock, patch, label)
     if kind == "release":
-        say("      OK: this is the unmodified version 94 image; building the version 94 image is skipped.")
+        say("      OK: this is the unmodified version %s image; building the version %s image is skipped." % (version, version))
         base, stock_sha = stock, None
         say("[2/3] (skipped)")
     else:
         say("      OK: this is the official firmware 1.4.")
         stock_sha = in_sha
-        say("[2/3] Building the version 94 image from it ...")
+        say("[2/3] Building the version %s image from it ..." % version)
         try:
             base = OM.build_image(stock, patch)
         except OM.BuildError as e:
             raise Stop("The firmware could not be processed: %s" % e)
         sha = hashlib.sha1(base).hexdigest()
         if sha != patch["result_sha1"]:
-            raise Stop("The version 94 image does not match the published hash (%s). Nothing was built." % sha[:8])
-        say("      OK: version 94 image, sha1 %s..." % sha[:8])
+            raise Stop("The version %s image does not match the published hash (%s). Nothing was built." % (version, sha[:8]))
+        say("      OK: version %s image, sha1 %s..." % (version, sha[:8]))
     changes = describe_changes(base, data)
-    say("This pack changes:" if changes else NO_CHANGE)
+    say("This pack changes:" if changes else NO_CHANGE % version)
     for c in changes:
         say("      " + c)
     say("[3/3] Building your looks (every look is fitted, the result is checked) ...")
@@ -180,5 +189,7 @@ def build_all(stock, pack_path, lut_dir, say, label="This file"):
     bat = res["battery"] or []
     fails = sum(1 for r in bat if r[1] == "FAIL")
     say("      OK: safety checks passed (%d checks, %d failed), image sha1 %s..." % (len(bat), fails, res["report"]["sha1"][:8]))
-    return dict(image=res["image"], sha1=res["report"]["sha1"], stock_sha1=stock_sha, base_kind=kind,
-                changes=changes or [NO_CHANGE], origin=("your official firmware (sha1 %s) + version 94" % stock_sha) if stock_sha else ("your unmodified version 94 image (sha1 %s)" % in_sha), battery=(len(bat), fails))
+    return dict(image=res["image"], sha1=res["report"]["sha1"], stock_sha1=stock_sha, base_kind=kind, version=version,
+                changes=changes or [NO_CHANGE % version],
+                origin=("your official firmware (sha1 %s) + version %s" % (stock_sha, version)) if stock_sha else ("your unmodified version %s image (sha1 %s)" % (version, in_sha)),
+                battery=(len(bat), fails))

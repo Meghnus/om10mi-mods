@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Layout facts of the Picture Mode list of the E-M10 Mark I look images (version 94): slot -> stock look name, base picture mode, menu-name capacity (lookbuild/names88.NAME_CAP; slot 2 = 5), writable flag. Stock look names are the model's names for the shipped looks. No firmware bytes.",
+ "note": "Layout facts of the Picture Mode list of the E-M10 Mark I look images (version 132 and version 94 share the 18-slot layout): slot -> stock look name, base picture mode, menu-name capacity (lookbuild/names88.NAME_CAP; slot 2 = 5), writable flag. Stock look names are the model's names for the shipped looks. No firmware bytes.",
  "slots": {
   "1": {"stock": "Eterna", "mode": "Muted", "cap": 6, "writable": true},
   "2": {"stock": "Acros", "mode": "Monotone", "cap": 5, "writable": false},
@@ -28,7 +28,9 @@
   "Monotone", "Custom", "e-Portrait", "Color Creator",
   "ART1", "ART2", "ART3", "ART4", "ART5", "ART6", "ART7", "ART8", "ART9", "ART10", "ART11", "ART12"],
  "releases": [
+  {"name": "v132", "sha1": "e71f2bae8401323751e9fccdbea3d7243baed94d"},
   {"name": "v94", "sha1": "baf96f07b86f40aa91bb100a3658f64d9ed4dcf2"}
  ],
+ "stock_release": {"name": "official v1.4", "sha1": "5a0703acadf27fde157a827d3b8c713a4d257fe1"},
  "max_looks": 17
 }

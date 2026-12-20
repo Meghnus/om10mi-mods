@@ -14,6 +14,8 @@ import { FitPool, FitCancelled } from "./pool.js";
 import * as P from "./pack.js";
 import { makeZip, readZip } from "./zip.js";
 import * as F from "./flow.js";
+import { loadLibraryIndex, mountLibrary, loadLibraryCube } from "./library.js";
+import { initTheme } from "./theme.js";
 
 const $ = (id) => document.getElementById(id);
 const log = (m) => { const el = $("log"); el.textContent += m + "\n"; el.scrollTop = el.scrollHeight; console.log(m); };
@@ -27,7 +29,9 @@ const luts = new Map();   // sha256 hex -> { name, bytes }: every LUT file loade
 // editor state: the LUT in hand, the chosen base mode / slot, the fits, the preview
 const ed = { slot: null, pendingSlot: null, mode: null, modes: [], nameDirty: false, model: null, modelJson: null, ds: null, lut: null, lutInfo: null, fileSha: null, fileName: "",
   licence: "", stage1: null, lt: null, selected: null, fits: {}, hdr: null, pool: null, fitting: false, fitWanted: false, gen: 0, preview: null, photo: null, photoName: "",
-  useOwn: false, left: "orig", rows: "all", divider: 0.5, shown: null, swept: false };
+  useOwn: false, left: "orig", rows: "all", divider: 0.5, shown: null, swept: false, displayName: "",
+  libIndex: null, libItem: null, libCube: null, libMounted: false, libApi: null,
+  baseSha: null, baseKind: null, baseChecking: false };
 
 // ---- icons (own, drawn for this page) ----------------------------------------------------------------------------------------------
 const GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>';
@@ -253,16 +257,60 @@ function startTicker(t0) {
 }
 function stopTicker() { clearInterval(tick); tick = null; btransient = ""; $("build_bar").hidden = true; }
 const NO_CHANGE_HINT = "Add at least one look (Import a LUT -> Add to pack) or change the order first.";
-// Build firmware is only possible when the pack changes something (a replaced look, a rename or an order change); a LUT that was imported but not added is called out
+// sha1 of the selected base file -> recognised release / official firmware / other (the builder checks it again in Python)
+function baseFileProblem() {
+  if (!ed.baseSha || !ed.baseKind || !st) return "";
+  if (ed.baseKind === "other")
+    return `The selected image (sha1 ${ed.baseSha.slice(0, 12)}...) is not the official v1.4 firmware or an unmodified v132 / v94 release image. Pick the official firmware or a matching release image.`;
+  if (ed.baseKind === "release" && ed.baseSha !== st.base.sha1) {
+    const r = L.releases.find((x) => x.sha1 === ed.baseSha);
+    return `Base mismatch: the selected image is ${r ? r.name : ed.baseSha.slice(0, 12)} (sha1 ${ed.baseSha.slice(0, 12)}...) but the pack base is ${st.base.name} (sha1 ${String(st.base.sha1).slice(0, 12)}...). Choose ${r ? r.name : "the matching release"} in the Base image release list or pick the matching image.`;
+  }
+  return "";
+}
+async function checkBaseFile(f) {
+  if (!f) { ed.baseChecking = false; ed.baseSha = null; ed.baseKind = null; $("base_file_info").textContent = ""; refreshBuildState(); return; }
+  ed.baseChecking = true; ed.baseSha = null; ed.baseKind = null;
+  $("base_file_info").textContent = "Checking the image sha1 ...";
+  refreshBuildState();
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const d = await crypto.subtle.digest("SHA-1", buf);
+    const hex = Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+    ed.baseSha = hex;
+    const rel = L.releases.find((r) => r.sha1 === hex);
+    const stock = L.stock_release && L.stock_release.sha1 === hex;
+    if (rel) {
+      ed.baseKind = "release";
+      if (st.base.sha1 !== rel.sha1) { st.base = { name: rel.name, sha1: rel.sha1 }; syncMeta(); problems(); }
+      $("base_file_info").textContent = `Detected the unmodified ${rel.name} image (sha1 ${hex.slice(0, 12)}...). The pack base is set to ${rel.name}: export the pack again if you had exported it for another base. The Base image release list can still be changed, and the builder then refuses a mismatch.`;
+    } else if (stock) {
+      ed.baseKind = "stock";
+      $("base_file_info").textContent = `Official v1.4 firmware detected (sha1 ${hex.slice(0, 12)}...). The builder will build the chosen base release (${st.base.name}) from it.`;
+    } else {
+      ed.baseKind = "other";
+      $("base_file_info").textContent = `This file (sha1 ${hex.slice(0, 12)}...) is not the official v1.4 firmware or an unmodified v132 / v94 release image. The builder will refuse it.`;
+    }
+  } catch (e) {
+    ed.baseKind = null; ed.baseSha = null;
+    $("base_file_info").textContent = "Could not read the image sha1 in this browser (" + (e.message || e) + "). The builder still checks the image before building.";
+  } finally {
+    ed.baseChecking = false;
+    refreshBuildState();
+  }
+}
+// Build firmware is only possible when the pack changes something (a replaced look, a rename or an order change) and the base image matches;
+// a LUT that was imported but not added is called out
 function refreshBuildState() {
   if (!st) return;
   const c = P.packChanges(P.buildPack(L, st)), busy = !!bw;
-  $("build").disabled = busy || c.count === 0;
+  const bp = ed.baseChecking ? "Checking the selected image sha1 ..." : baseFileProblem();
+  $("build").disabled = busy || c.count === 0 || !!bp;
   const parts = [];
   if (c.looks) parts.push(`${c.looks} replaced look${c.looks === 1 ? "" : "s"}`);
   if (c.renames) parts.push(`${c.renames} rename${c.renames === 1 ? "" : "s"}`);
   if (c.order) parts.push("a changed menu order");
-  let t = c.count ? "Your pack changes: " + parts.join(", ") + "." : NO_CHANGE_HINT;
+  let t = bp || (c.count ? `Your pack changes: ${parts.join(", ")}. Target base release: ${st.base.name}.` : NO_CHANGE_HINT);
   if (ed.lut && !Object.values(st.looks).some((l) => (l.source || {}).sha256 === ed.fileSha))
     t += ` Note: ${ed.fileName} is loaded but not in the pack yet; press Add to pack (Slot and name card) to include it.`;
   $("build_hint").textContent = t;
@@ -272,7 +320,10 @@ function buildFailed(text) { setBuildLog(`STOPPED, nothing was built.\n\n${text}
 async function buildFirmware() {
   $("build_dl").hidden = true; bwResult = null;
   const f = $("stock_file").files[0];
-  if (!f) return setBuildLog("Pick your official firmware file OLY_E_113_1400_0000_0000.BIN (or the unmodified version 94 image) first.");
+  if (!f) return setBuildLog("Pick your official firmware file OLY_E_113_1400_0000_0000.BIN, or the unmodified v132 / v94 release image matching the chosen base, first.");
+  if (ed.baseChecking) return setBuildLog("Still checking the image sha1; press Build firmware once more in a moment.");
+  const bp = baseFileProblem();
+  if (bp) return setBuildLog("STOPPED, nothing was built.\n\n" + bp);
   const o = exportable(); if (!o) return setBuildLog("Fix the errors listed above first.");
   if (!P.packChanges(o).count) return setBuildLog(NO_CHANGE_HINT);
   const r = P.omlookEntries(st, o, luts);
@@ -441,19 +492,52 @@ function getDataset() {
   return (ed.ds = ds);
 }
 
-async function loadLut(text, fileName, bytes, licence) {
+async function loadLut(text, fileName, bytes, licence, displayName = "", extra = {}) {
   const info = await importLutText(text, fileName);
   cancelFit(); ed.gen++;
   ed.lut = info.lut33; ed.lutInfo = info; ed.fileName = fileName; ed.licence = licence; ed.fileSha = await sha256Hex(bytes); luts.set(ed.fileSha, { name: fileName, bytes });
   ed.fits = {}; ed.hdr = null; ed.stage1 = null; ed.nameDirty = false; ed.mode = null;
+  ed.displayName = displayName || "";
+  ed.libItem = extra.item || null; ed.libCube = extra.cube || null;
+  if (!ed.libItem && ed.libApi) ed.libApi.select(null);
   $("space").value = info.space;
   $("import_msg").textContent = ""; $("ed_msg").textContent = "";
-  $("loaded").hidden = false; $("lut_name").textContent = fileName;
+  $("loaded").hidden = false; $("lut_name").textContent = displayName || fileName;
   $("lut_info").textContent = `${info.kind}, native ${info.native.n}^3${info.exactNodes ? "" : " (resampled to 33^3)"}` + (info.notes.length ? "; " + info.notes.join("; ") : "");
-  $("lic_row").hidden = licence !== "@page"; licenceNote();
+  $("lic_row").hidden = licence !== "@page";
+  $("lib_credit").hidden = !ed.libItem && licence !== "CC0-1.0";
+  if (ed.libItem) $("lib_credit").textContent = "Look library: " + (ed.libIndex ? ed.libIndex.credit : "CC BY-SA 4.0") + " (changes: XMP RGB tables decoded, 32^3 -> 17^3 uint8, converted back to .cube in this browser).";
+  else if (licence === "CC0-1.0") $("lib_credit").textContent = "Built-in sample table, CC0 1.0.";
+  $("lib_dl_row").hidden = !ed.libItem;
+  licenceNote();
   document.querySelectorAll("[data-sample]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sample === fileName && licence !== "@page")));
   log(`loaded ${fileName}: ${info.kind} ${info.native.n}^3`);
   await rankNow();
+}
+
+async function onLibraryPick(item) {
+  if (!ed.libIndex) throw new Error("the look library is not loaded");
+  const cube = await loadLibraryCube(item, ed.libIndex);
+  $("lib_panel").hidden = true; $("lib_toggle").setAttribute("aria-expanded", "false");
+  await loadLut(cube.text, cube.fileName, cube.bytes, ed.libIndex.credit_short, item.name, { item, cube });
+  const stage = $("stage");
+  if (stage) stage.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+}
+
+async function toggleLibrary(force) {
+  const show = typeof force === "boolean" ? force : $("lib_panel").hidden;
+  $("lib_panel").hidden = !show;
+  $("lib_toggle").setAttribute("aria-expanded", String(show));
+  if (!show) return;
+  if (!ed.libIndex) {
+    try { ed.libIndex = await loadLibraryIndex(); $("lib_toggle").textContent = `Browse the film look library (${ed.libIndex.looks.length})`; }
+    catch (e) { $("library_mount").textContent = "The look library could not be loaded: " + e.message; return; }
+  }
+  if (!ed.libMounted) {
+    ed.libMounted = true;
+    ed.libApi = mountLibrary($("library_mount"), ed.libIndex, { onSelect: onLibraryPick, compact: true });
+  }
+  $("lib_panel").scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
 }
 async function loadSample(name) {
   const buf = new Uint8Array(await (await fetch("samples/" + name)).arrayBuffer());
@@ -553,7 +637,7 @@ function renderPlace() {
 }
 function fillName() {
   if (!ed.slot) return;
-  if (!ed.nameDirty) $("ed_name").value = ed.lutInfo ? F.suggestName(L, ed.slot, ed.fileName) : st.names[ed.slot];
+  if (!ed.nameDirty) $("ed_name").value = ed.lutInfo ? F.suggestName(L, ed.slot, ed.displayName || ed.fileName) : st.names[ed.slot];
   nameCount();
 }
 function nameCount() {
@@ -829,24 +913,16 @@ async function handleFiles(files) {
   window.addEventListener("drop", async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; show(false); await handleFiles([...e.dataTransfer.files]); });
 }
 
-// ---- theme --------------------------------------------------------------------------------------------------------------------------------
-function setTheme(t, save) {
-  document.documentElement.dataset.theme = t;
-  document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)));
-  if (save) { try { localStorage.setItem("om10mi-panel-theme", t); } catch { /* private mode: not saved */ } }
-}
-
 // ---- init ----------------------------------------------------------------------------------------------------------------------------------
 async function init() {
-  let t0 = "auto"; try { t0 = localStorage.getItem("om10mi-panel-theme") || "auto"; } catch { /* no storage */ }
-  setTheme(["auto", "dark", "light"].includes(t0) ? t0 : "auto", false);
-  document.querySelectorAll("[data-theme-set]").forEach((b) => (b.onclick = () => setTheme(b.dataset.themeSet, true)));
+  initTheme();
   L = await (await fetch("panel-slots.json")).json();
   ed.modelJson = await (await fetch("model-cm-v2-web1.json")).json();
   ed.model = await loadModel();
   st = P.emptyState(L);
   const rel = $("rel");
   L.releases.forEach((r, i) => { const o = el("option", "", `${r.name} (${r.sha1.slice(0, 8)}...)`); o.value = i; rel.append(o); });
+  $("stock_file").onchange = () => checkBaseFile($("stock_file").files[0]);
   const oc = el("option", "", "other (enter sha1)"); oc.value = "custom"; rel.append(oc);
   rel.onchange = () => {
     if (rel.value === "custom") { st.base = { name: "custom", sha1: $("sha1").value.trim().toLowerCase() }; }
@@ -879,6 +955,9 @@ async function init() {
   // import
   $("choose").onclick = () => $("file").click();
   $("file").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await loadLutFile(f); };
+  $("lib_toggle").onclick = () => toggleLibrary();
+  $("lib_cube_dl").onclick = () => { if (ed.libCube) saveBlob(ed.libCube.fileName, ed.libCube.bytes, "text/plain"); };
+  loadLibraryIndex().then((idx) => { ed.libIndex = idx; $("lib_toggle").textContent = `Browse the film look library (${idx.looks.length})`; }, () => { /* library optional; shown on open */ });
   document.querySelectorAll("button[data-sample]").forEach((b) => (b.onclick = () => loadSample(b.dataset.sample).catch((e) => { $("import_msg").textContent = "Cannot load the sample: " + e.message; })));
   $("choose_photo").onclick = () => $("photo").click();
   $("photo").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await loadPhoto(f); };
@@ -897,7 +976,7 @@ async function init() {
   syncMeta(); render(); renderPlace(); setDivider(0.5);
   await drawPreview();
   offerLast();
-  window.panel = { get st() { return st; }, ed, L, P, F, render, loadSample, doFit, applyObject, acceptLook, rankNow, handleFiles };
+  window.panel = { get st() { return st; }, ed, L, P, F, render, loadSample, doFit, applyObject, acceptLook, rankNow, handleFiles, toggleLibrary, onLibraryPick, checkBaseFile };
   if (location.hash.startsWith("#" + "pack=")) {
     try { await applyObject(await P.shareDecode(location.hash), "share link"); } catch (e) { showOut("Share link not loaded: " + e.message); }
   }

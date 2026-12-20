@@ -24,10 +24,17 @@ from . import slots88 as S
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LUT1 = os.path.normpath(os.path.join(HERE, ".."))
-RELEASE_SHA1 = "baf96f07b86f40aa91bb100a3658f64d9ed4dcf2"          # release 94
+RELEASE_SHA1 = "e71f2bae8401323751e9fccdbea3d7243baed94d"          # current release 132
 RELEASE_SIZE = 70254592
-# the pinned base: the version 94 image that om10mi.py builds from your own official firmware (the layout is checked at runtime too)
-KNOWN_BASES = {RELEASE_SHA1: "release 94"}
+# the pinned bases: the unmodified v132 and v94 release images (the 18-slot layout is checked at runtime too)
+KNOWN_BASES = {
+    "e71f2bae8401323751e9fccdbea3d7243baed94d": "release 132",
+    "baf96f07b86f40aa91bb100a3658f64d9ed4dcf2": "release 94",
+}
+VERSION_BY_SHA1 = {
+    "e71f2bae8401323751e9fccdbea3d7243baed94d": "132",
+    "baf96f07b86f40aa91bb100a3658f64d9ed4dcf2": "94",
+}
 GATE = 0.5
 
 

@@ -18,8 +18,9 @@ import struct
 P0_BASE = 0x7d991020          # VA of file offset 0 of the main-code partition
 NSLOT = 18
 MATS_VA = 0x7d9b2214
-TBL_OPERAND_VA = 0x7d9b2434   # F7 cave: imm32 = pointer table of descriptors
-TBL_BOUND_VA = 0x7d9b242b     # F7 cave: selector bound byte = NSLOT - 1
+TBL_OPERAND_VA = 0x7d9b2434   # v94 F7 cave: imm32 = pointer table of descriptors
+TBL_OPERAND_VA_132 = 0x7d9b2598  # v132 layout: the same pointer lives in the moved cave (Acros red filter cave)
+TBL_BOUND_VA = 0x7d9b242b     # F7 cave: selector bound byte = NSLOT - 1 (both releases)
 TBL_N_VA = 0x7d9b2500
 DESC_VA = 0x7d9b2640
 TBLA_VA = 0x7d9b9820          # value-map records {raw, members, selector}, 39 rows
@@ -63,8 +64,8 @@ def check_layout(p0):
     """the image must be the 18-slot release layout; raises SlotError with the first difference"""
     if len(p0) < off(0x7df20000):
         raise SlotError("main-code partition too short")
-    if u32(p0, TBL_OPERAND_VA) != TBL_N_VA or p0[off(TBL_BOUND_VA)] != NSLOT - 1:
-        raise SlotError("the look table operand / bound of the F7 cave is not the 18-slot layout (is this the v88 image?)")
+    if (u32(p0, TBL_OPERAND_VA) != TBL_N_VA and u32(p0, TBL_OPERAND_VA_132) != TBL_N_VA) or p0[off(TBL_BOUND_VA)] != NSLOT - 1:
+        raise SlotError("the look table operand / bound of the F7 cave is not the 18-slot layout (v94 or v132; is this the v88 image?)")
     for s in range(1, NSLOT + 1):
         d = u32(p0, TBL_N_VA + 4 * (s - 1))
         if d != DESC_VA + 12 * (s - 1):

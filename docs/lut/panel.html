@@ -5,14 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>Look pack builder for the E-M10 Mark I (om10mi-lut panel)</title>
+<title>Look pack builder for the E-M10 Mark I: v132 and v94 (om10mi-lut panel)</title>
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <a class="skip" href="#bench">Skip to the workbench</a>
 
 <header class="top">
-  <h1 class="brand">Look pack <span>Olympus E-M10 Mark I</span></h1>
+  <h1 class="brand">om10mi <span>look pack builder</span></h1>
+  <nav class="nav" aria-label="Pages">
+    <a href="index.html">Workbench</a>
+    <a href="index.html#library">Library</a>
+    <a href="panel.html" aria-current="page">Pack builder</a>
+  </nav>
   <p id="status" class="status" role="status">loading...</p>
   <div class="top-actions">
     <button type="button" id="continue_last" class="btn quiet" hidden>Continue last pack</button>
@@ -44,8 +49,16 @@
       <button type="button" class="chip" data-sample="matte_fade.cube"><i class="sw sw-matte" aria-hidden="true"></i>matte_fade</button>
       <button type="button" class="chip" data-sample="vivid_pop.cube"><i class="sw sw-vivid" aria-hidden="true"></i>vivid_pop</button>
     </div>
+    <p class="lib-open"><button type="button" id="lib_toggle" class="btn quiet" aria-expanded="false" aria-controls="lib_panel">Browse the film look library</button>
+      <span class="hint">291 film looks from the RawTherapee Film Simulation Collection / Gianluca Ligori, CC BY-SA 4.0. Preview, fit and add to your pack like any LUT.</span></p>
+    <div id="lib_panel" class="lib-panel" hidden>
+      <div id="library_mount"></div>
+      <p class="hint">Changes: RGB tables decoded from the Lightroom XMP files, resampled 32<sup>3</sup> &rarr; 17<sup>3</sup> 8-bit, converted back to .cube in this browser; card previews render each look on a CC0 1.0 photograph supplied by the site owner. <a href="library/LICENSE">Licence</a> &middot; <a href="library/ATTRIBUTION.txt">Attribution and changes</a>. Looks fitted from these tables inherit CC BY-SA 4.0.</p>
+    </div>
     <div id="loaded" class="loaded" hidden>
       <p class="loaded-t"><b id="lut_name"></b> <span id="lut_info" class="muted"></span></p>
+      <p id="lib_credit" class="hint" hidden></p>
+      <p id="lib_dl_row" class="hint" hidden><button type="button" id="lib_cube_dl" class="btn quiet">Download library .cube</button> This exact .cube is what the look file and pack name; the pack zip carries it too.</p>
       <div id="lic_row" class="lic" hidden>
         <label class="fld">Licence of this file
           <select id="lic"><option>unknown</option><option>own work</option><option>CC0-1.0</option><option>CC BY 4.0</option><option>CC BY-SA 4.0</option><option>CC BY-NC-SA 4.0</option><option>all rights reserved</option></select></label>
@@ -168,22 +181,23 @@
     <div class="fields">
       <label class="fld grow">Pack name
         <input id="pname" maxlength="40" autocomplete="off" placeholder="optional, 40 characters"></label>
-      <label class="fld">Base image release
+      <label class="fld">Base image release <span class="muted">(pack target)</span>
         <select id="rel"></select></label>
       <label id="sha_row" class="fld grow" hidden>sha1 of your release image
         <input id="sha1" class="mono" maxlength="40" spellcheck="false" autocomplete="off" placeholder="40 hex digits"></label>
     </div>
-    <p class="hint">The sha1 pins the exact release image on your PC; the builder refuses any other image (never use an image of another camera model).</p>
+    <p class="hint">Choose the release your camera image is based on: <b>v132</b> (default, the current release) or <b>v94</b>. The sha1 pins the exact image on your PC; the pack records the chosen base and the builder refuses an image with any other sha1 (never use an image of another camera model).</p>
     <div id="problems" class="problems" aria-live="polite"></div>
     <h3>Build the firmware here</h3>
     <ol class="steps">
-      <li>Pick your own official firmware <code class="mono">OLY_E_113_1400_0000_0000.BIN</code> (E-M10 Mark I, version 1.4). It is read on this computer and never uploaded; its hash is checked. The unmodified version 94 image from <code class="mono">om10mi-build</code> works too (it skips one step); any other file is refused.</li>
-      <li>Press <b>Build firmware</b>. Everything runs in this page (about 20 MB of build engine is loaded once; it takes a few minutes and needs about 2 GB of free memory).</li>
+      <li>Pick your own official firmware <code class="mono">OLY_E_113_1400_0000_0000.BIN</code> (E-M10 Mark I, version 1.4). It is read on this computer and never uploaded; its hash is checked and the page recognises the official firmware and the unmodified v132 / v94 release images. The builder builds the selected base release (v132 default, v94 optional) from the official firmware; a release image is used directly when it matches the selected base. Any other file (including one that already holds a look pack) is refused.</li>
+      <li>Press <b>Build firmware</b>. Everything runs in this page (about 20 MB of build engine is loaded once; it takes a few minutes and needs about 2 GB of free memory). The result is the chosen base release with your pack.</li>
       <li>Download the zip and unzip it. It holds the firmware folder and your pack (<code class="mono">.omlook.zip</code>): keep the pack, it is how you change your looks later (<b>Open pack</b>; this page also remembers the last pack in this browser: <b>Continue last pack</b>).</li>
       <li>Copy the <code class="mono">DCOLYMP</code> folder to the camera's card and follow <code class="mono">HOW-TO-FLASH.txt</code>.</li>
     </ol>
-    <p><label class="fld">Your official firmware file (or the version 94 image)
+    <p><label class="fld">Your official firmware file (or the unmodified v132 / v94 release image)
         <input type="file" id="stock_file" accept=".bin,.BIN"></label></p>
+    <p id="base_file_info" class="hint" role="status"></p>
     <p id="build_hint" class="hint" role="status"></p>
     <p><button type="button" id="build" class="btn primary big">Build firmware</button>
        <button type="button" id="build_cancel" class="btn quiet" hidden>Cancel</button>
@@ -220,10 +234,11 @@
 
 <footer id="legal" class="legal">
   <h2>Disclaimer</h2>
-  <p>Unofficial, for the Olympus OM-D E-M10 Mark I (model 0x1130, firmware 1.4) only. This page never talks to a camera and does not contain, produce or distribute any firmware. It writes a <b>pack file</b> (look list order, names, and our own fitted numbers); turning a pack into a firmware image is done on your own PC with your own copy of the official firmware (<a href="https://github.com/Meghnus/om10mi-mods">om10mi-mods</a>). Flashing a modified image is at your own risk, can make the camera unusable and voids support. Scores are model predictions, not camera results. No affiliation with or endorsement by OM Digital Solutions / Olympus. Single-LUT page: <a href="index.html">index.html</a>.</p>
+  <p>Unofficial, for the Olympus OM-D E-M10 Mark I (model 0x1130, firmware 1.4) only. This page never talks to a camera and does not contain, produce or distribute any firmware. It writes a <b>pack file</b> (look list order, names, and our own fitted numbers); turning a pack into a firmware image is done on your own PC with your own copy of the official firmware (<a href="https://github.com/Meghnus/om10mi-mods">om10mi-mods</a>) and targets release <b>v132</b> (default) or <b>v94</b>. Flashing a modified image is at your own risk, can make the camera unusable and voids support. Scores are model predictions, not camera results. No affiliation with or endorsement by OM Digital Solutions / Olympus. Single-LUT page: <a href="index.html">index.html</a>.</p>
   <h2>Licences and credits</h2>
   <ul>
     <li>This page and its scripts: Apache-2.0 (LICENSE). The model numbers <code>model-cm-v2-web1.json</code> (our own measurements of the camera's output behaviour, fitted to camera JPEGs) and the look files and packs made from them: CC BY-NC-SA 4.0 (LICENSE-DATA), credit &ldquo;om10mi-mods, Meghnus, github.com/Meghnus/om10mi-mods&rdquo;. The model contains no firmware table or image; neither does a pack.</li>
+    <li><b>Look library</b> (<code>library/</code>): CC BY-SA 4.0, kept separate from the code and data licences above. Film simulation LUTs from the RawTherapee Film Simulation Collection (CC BY-SA 4.0) by Pat David, Pavlov Dmitry and Michael Ezra; converted to Lightroom profiles and organised by Gianluca Ligori (IG @idrossidodisodio and @things.eye.c). Changes: RGB tables decoded from the XMP files, resampled 32<sup>3</sup> &rarr; 17<sup>3</sup> 8-bit; previews are 320&times;240 AVIF renderings of a 640&times;480 downscale of <code>sample-hedge.webp</code>, a CC0 1.0 photograph supplied and released for this use by the site owner (metadata stripped). See <a href="library/LICENSE">library/LICENSE</a> and <a href="library/ATTRIBUTION.txt">library/ATTRIBUTION.txt</a>. Looks fitted from library tables inherit the CC BY-SA 4.0 credit and ShareAlike terms when you share them.</li>
     <li>Built-in sample tables <code>teal_orange</code>, <code>matte_fade</code>, <code>vivid_pop</code>: made for this project, CC0 1.0.</li>
     <li>Third-party tables you load stay in your browser (read from disk, never uploaded, no network use: connect-src is limited to this site). A pack records each table's name, sha256 and the licence/credit you enter; it never embeds the table. Tables under <b>CC BY / CC BY-SA</b> (for example Fuji film HaldCLUTs of the RawTherapee Film Simulation Collection, CC BY-SA 4.0, by Pat David, Pavlov Dmitry, Michael Ezra and others) need that credit wherever you share the pack, a share link or the numbers; CC BY-SA makes them ShareAlike. A share link holds the pack text in the URL fragment (never sent to a server by this page); whoever you give the link to receives those numbers and credits.</li>
     <li>List manager and before/after divider ideas from the Caduceus Control Panel (cakelesscoder/caduceus-ep7), Apache-2.0. Only the idea is taken; this page shares no code or data with it.</li>

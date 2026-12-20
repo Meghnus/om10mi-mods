@@ -1,0 +1,39 @@
+ATTRIBUZIONE / ATTRIBUTION - CC BY-SA 4.0
+==========================================
+Questi profili Lightroom (.xmp) sono opere derivate dalle tabelle HaldCLUT della
+RawTherapee Film Simulation Collection (https://rawtherapee.com/shared/HaldCLUT.zip),
+convertite in profili Look per Lightroom e organizzate per cartella da Gianluca Ligori (IG @idrossidodisodio e @things.eye.c).
+
+Licenza: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Modifiche: conversione delle HaldCLUT in tabelle colore per Lightroom (profili con cursore Quantita'),
+ridenominazione e raggruppamento. Nessuna garanzia.
+I derivati vanno distribuiti con la stessa licenza (CC BY-SA 4.0), con attribuzione e indicazione delle modifiche.
+
+Attribution: Film simulation LUTs from the RawTherapee Film Simulation Collection (CC BY-SA 4.0);
+converted to Lightroom profiles and organized by Gianluca Ligori (IG @idrossidodisodio and @things.eye.c). Shared under CC BY-SA 4.0.
+
+I nomi delle pellicole (Kodak, Fujifilm, Polaroid, Ilford, Agfa, Lomography, Rollei...) appartengono ai rispettivi
+titolari e indicano solo la pellicola approssimata; sono interpretazioni percettive, non misure.
+
+
+------------------------------------------------------------------------------
+Changes made for the OM10MI look builder (2026-12-20), CC BY-SA 4.0
+------------------------------------------------------------------------------
+- Decoded the embedded RGB lookup table (crs:RGBTable / crs:Table_<md5>) of each
+  Lightroom Look profile with our own reader (looktool/lutimport/imp_xmp.py, MD5
+  self-checked). No change to the sample values.
+- Resampled each 32x32x32 table trilinearly to 17x17x17 and quantized the samples to
+  8 bits per channel (uint8 raw, .cube order, red fastest); stored in tables/<id>.tbl.
+- Wrote index.json (names, category folders, preview/table paths, grid and licence).
+- Preview photograph sample-hedge.webp: CC0 1.0, supplied and released for this use by the
+  site owner (Meghnus). Resized from the original to 640x480; all metadata stripped. No
+  other photograph is used.
+- Generated preview images (previews/<id>.avif, 320x240) by applying each table, in display
+  sRGB, to a downscaled copy of sample-hedge.webp. The larger detail view on the page is
+  rendered live from the same 640x480 photo and the table.
+- The web page converts a selected table back to a standard .cube file in the browser
+  and feeds it through the normal look-builder flow.
+Nothing in this folder is firmware. Please keep the CC BY-SA 4.0 licence, this
+attribution and the statement of changes with any copy or further derivative.

@@ -3,7 +3,7 @@
 
     python tools/make_web_bundle.py
 
-The zip holds om10mi.py, patch/looks94.json and the looktool modules that the build needs, in the repository layout (so paths resolve exactly as in a checkout).
+The zip holds om10mi.py, patch/looks94.json, patch/looks132.json and the looktool modules that the build needs, in the repository layout (so paths resolve exactly as in a checkout).
 Deterministic (fixed timestamps). No firmware is involved. Run it again whenever one of these sources changes.
 """
 import os
@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT = os.path.join(ROOT, "docs", "lut", "pyodide", "om10mi_py.zip")
-FILES = ["om10mi.py", "patch/looks94.json", "looktool/webbuild.py", "looktool/lutfit_check.py", "looktool/lookfile/lookfile_check.py",
+FILES = ["om10mi.py", "patch/looks94.json", "patch/looks132.json", "looktool/webbuild.py", "looktool/lutfit_check.py", "looktool/lookfile/lookfile_check.py",
          "looktool/web/model-cm-v2-web1.json"]
 DIRS = [("looktool/lookbuild", ".py"), ("looktool/lutimport", ".py")]
 

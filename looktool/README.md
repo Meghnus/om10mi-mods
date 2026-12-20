@@ -1,10 +1,12 @@
-# looktool - optional look pack builder (version 94)
+# looktool - optional look pack builder (version 132 and version 94)
+
+The look pack builder supports both released layouts: **v132** (default, `python om10mi.py build`) and **v94** (`python om10mi.py build --version 94`). A pack records its base release (v132 or v94); `om10mi_look.py` accepts both pinned bases and the builder refuses an image whose sha1 does not match the pack (v132 and v94 are not interchangeable).
 
 ## Easy way (in your browser, nothing to install)
 
 1. Open the [look pack panel](https://meghnus.github.io/om10mi-mods/lut/panel.html), import your LUTs and make your looks.
 2. In the **Export** card pick your own official firmware `OLY_E_113_1400_0000_0000.BIN` (E-M10 Mark I, version 1.4; `om10mi-build.exe` or the
-   OM Digital Solutions server gives you the file) and press **Build firmware**. The page builds the version 94 image and writes your looks into it, all inside
+   OM Digital Solutions server gives you the file) and press **Build firmware**. The page builds the chosen base release (v132 by default, or v94; pick it in Export) and writes your looks into it, all inside
    the browser (the builder runs as Python in WebAssembly, served from the same site). Your firmware is read on your computer and never uploaded; its hash is
    checked first. It takes a few minutes and needs a desktop browser with about 2 GB of free memory.
 3. Download the zip, unzip it, copy the folder `DCOLYMP` to the camera's card and follow `HOW-TO-FLASH.txt`.
@@ -22,7 +24,7 @@ The same result on your PC. Python 3.10+ and numpy.
 
 ### Steps
 
-1. Build the version 94 image: `python om10mi.py build` (gives `out/DCOLYMP/E1139999.BIN`).
+1. Build the version 132 image (default): `python om10mi.py build` (or `python om10mi.py build --version 94` for the older release); both give `out/DCOLYMP/E1139999.BIN`.
 2. Make a pack in the browser: [look list manager](https://meghnus.github.io/om10mi-mods/lut/panel.html)
    (or the single-look page [index](https://meghnus.github.io/om10mi-mods/lut/)). Everything runs in your browser, nothing is uploaded.
    Export the pack JSON.
@@ -31,9 +33,9 @@ The same result on your PC. Python 3.10+ and numpy.
    Several minutes: the acceptance battery is part of the build and a failing step builds nothing.
 `--pack` also takes the `NAME.omlook.zip` of the panel (it carries the LUT files; `--lut-dir` is then optional).
 
-Also: `--stock OLY_E_113_1400_0000_0000.BIN --om10mi om10mi.py` instead of `--base` builds the version 94 image first.
+Also: `--stock OLY_E_113_1400_0000_0000.BIN --om10mi om10mi.py [--version 94]` instead of `--base` builds the version 132 image first (`--version 94` builds v94).
 
-**Which file do I flash?** Only the looktool result. It already contains everything from version 94 plus your looks, so it
+**Which file do I flash?** Only the looktool result. It already contains everything from the chosen release plus your looks, so it
 replaces the `om10mi-build` image (that one is only the input). With `--card` it is written as `DIR/DCOLYMP/E1139999.BIN`,
 ready to copy to the card; without `--card`, rename `DIR/E113_PACK_TEST.BIN` to `E1139999.BIN` inside a `DCOLYMP` folder.
 

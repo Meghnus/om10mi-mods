@@ -42,7 +42,10 @@ from . import slots88 as S
 
 B = S.P0_BASE
 NS = S.NSLOT
-PINNED = {"baf96f07b86f40aa91bb100a3658f64d9ed4dcf2": "release 94"}
+PINNED = {
+    "e71f2bae8401323751e9fccdbea3d7243baed94d": "release 132",
+    "baf96f07b86f40aa91bb100a3658f64d9ed4dcf2": "release 94",
+}
 
 # ------------------------------------------------------------------------------------------------ layout facts (VA, strides, counts)
 STOCK_VALUE = {"i-Enhance": 7, "Vivid": 0, "Natural": 1, "Muted": 2, "Portrait": 5, "Monotone": 3, "Custom": 6, "e-Portrait": 20, "Color Creator": 21}

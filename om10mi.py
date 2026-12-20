@@ -3,11 +3,12 @@
 
 This repository contains no firmware. The builder takes the official firmware
 update (E113, v1.4) that you download yourself from the OM Digital Solutions
-server, applies the edits listed in patch/looks94.json, and writes a card-ready
+server, applies the edits listed in patch/looks132.json, and writes a card-ready
 copy that is checked byte for byte against the published result hash.
 
     python om10mi.py build                    download the official file, then build
     python om10mi.py build --stock FILE.BIN   use a copy you already have
+    python om10mi.py build --version 94       build the older version 94 image (the input of the look pack tool)
     python om10mi.py build --sd E:            also copy the result to the SD card in drive E:
     python om10mi.py fetch                    only download and verify the official file
     python om10mi.py verify FILE.BIN          check a firmware file (structure, checksums, hash)
@@ -17,7 +18,7 @@ never writes anywhere except the output folder (default: ./out) and, only when y
 for it, DCOLYMP/E1139999.BIN on the SD card you name.
 
 Copyright 2026 Meghnus. This file is licensed under the Apache License 2.0 (see LICENSE).
-The patch data in patch/looks94.json is licensed separately (CC BY-NC-SA 4.0, see LICENSE-DATA).
+The patch data in patch/looks*.json is licensed separately (CC BY-NC-SA 4.0, see LICENSE-DATA).
 """
 
 import argparse
@@ -41,8 +42,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FROZEN = bool(getattr(sys, "frozen", False))          # true in the packaged Windows exe
 APP_DIR = os.path.dirname(sys.executable) if FROZEN else HERE   # where "out" lives by default
 RES_DIR = getattr(sys, "_MEIPASS", HERE)              # where patch/ lives
-PACK_VERSION = "94"
-PATCH_FILE = os.path.join(RES_DIR, "patch", "looks%s.json" % PACK_VERSION)
+PACK_VERSION = "132"                    # the current release
+VERSIONS = ("94", "132")                # the patch files shipped in patch/
+
+
+def patch_file(version):
+    return os.path.join(RES_DIR, "patch", "looks%s.json" % version)
+
 
 MODEL_ID = 0x1130                      # E-M10 Mark I; the builder refuses anything else
 STOCK_NAME = "OLY_E_113_1400_0000_0000.BIN"
@@ -141,12 +147,15 @@ def join_image(parts):
 
 # ---------------------------------------------------------------- patch data
 
-def load_patch():
+def load_patch(version=PACK_VERSION):
+    if version not in VERSIONS:
+        raise BuildError("unknown version %s (available: %s)" % (version, ", ".join(VERSIONS)))
+    path = patch_file(version)
     try:
-        with open(PATCH_FILE, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8") as f:
             patch = json.load(f)
     except OSError as e:
-        raise BuildError("cannot read %s: %s" % (PATCH_FILE, e))
+        raise BuildError("cannot read %s: %s" % (path, e))
     if patch.get("format") != 1:
         raise BuildError("unknown patch format")
     return patch
@@ -385,7 +394,7 @@ def check_image(data, label):
 
 
 def cmd_fetch(args):
-    patch = load_patch()
+    patch = load_patch(args.version)
     obtain_stock(args, patch)
     return 0
 
@@ -444,9 +453,9 @@ def copy_to_sd(image, sd, assume_yes):
 
 
 def cmd_build(args):
-    patch = load_patch()
+    patch = load_patch(args.version)
     stock = obtain_stock(args, patch)
-    print("applying the version %s look pack (a minute or so) ..." % PACK_VERSION)
+    print("applying the version %s look pack (a minute or so) ..." % args.version)
     image = build_image(stock, patch)
     sha = sha1_hex(image)
     if len(image) != patch["result_size"] or sha != patch["result_sha1"]:
@@ -467,7 +476,7 @@ def cmd_build(args):
             if os.path.exists(tmp):
                 os.remove(tmp)
     print()
-    print("done. sha1 %s matches the published version %s." % (sha, PACK_VERSION))
+    print("done. sha1 %s matches the published version %s." % (sha, args.version))
     print("  to flash   : copy  %s  to the card" % os.path.join(args.out, "DCOLYMP"))
     print("  to go back : copy  %s  instead (official 1.4)" % os.path.join(args.out, "RESTORE", "DCOLYMP"))
     sd = args.sd
@@ -486,11 +495,13 @@ def cmd_verify(args):
         data = f.read()
     problems = check_image(data, os.path.basename(args.file))
     sha = sha1_hex(data)
-    patch = load_patch()
-    if sha == patch["result_sha1"]:
-        print("this is the version %s image" % PACK_VERSION)
-    elif sha == patch["stock_sha1"]:
-        print("this is the official 1.4 image")
+    known = {}
+    for v in VERSIONS:
+        patch = load_patch(v)
+        known[patch["result_sha1"]] = "this is the version %s image" % v
+        known[patch["stock_sha1"]] = "this is the official 1.4 image"
+    if sha in known:
+        print(known[sha])
     else:
         print("sha1 %s is neither the official 1.4 nor the look pack" % sha)
     for p in problems:
@@ -508,6 +519,8 @@ def main(argv):
                            ("fetch", cmd_fetch, "download and check the official firmware only")):
         s = sub.add_parser(name, help=text)
         s.add_argument("--stock", metavar="FILE", help="official E113 v1.4 .BIN you already have")
+        s.add_argument("--version", choices=VERSIONS, default=PACK_VERSION,
+                       help="which version to build (default: %s, the current release)" % PACK_VERSION)
         s.add_argument("--out", default=os.path.join(APP_DIR, "out"), metavar="DIR",
                        help="output folder (default: out, next to this program)")
         s.add_argument("--accept-license", action="store_true",

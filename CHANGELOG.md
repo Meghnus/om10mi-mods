@@ -1,6 +1,26 @@
 # Changes
 
-## 94 (current release)
+## 132 (current release)
+
+The builder produces this version; the result must have sha1 `e71f2bae8401323751e9fccdbea3d7243baed94d`
+(`patch/looks132.json`). The number is the build (folder) count that was built and tested on the owner's camera, not a feature counter.
+
+New in 132 compared with 94:
+- **Eterna is split-toned** (shadows teal, highlights amber).
+- **Acros has a red filter** (shooting; not shown in the live view). It wins over the Monotone Filter menu setting.
+- **Focus peaking colours White / Black / Yellow / Red** (screens: [yellow](docs/img/peaking-yellow.jpg), [red](docs/img/peaking-red.jpg), [yellow 2](docs/img/peaking-yellow-2.jpg)).
+- **Film grain on the looks:** a **Grainy Film** row (Off, +1 .. +5) on each colour look's page. Saved JPEG only: not in the live view, RAW unchanged.
+- **Value lists without empty entries:** Grainy Film (6 entries) and Contrast / Sharpness / Saturation (-2 .. +2) loop and show no empty slots; stored values unchanged.
+- **Help text fixed:** the Peaking On/Off help (and six other help texts) no longer show a colour-wheel sector name such as "Magenta".
+- **Look slots 6, 7, 9, 13 replaced** by Vivid Pop, Teal Orange, Matte Fade, Superia 200 and shown after Gold 200 in the Picture Mode list.
+- The builder makes version 132 by default; `--version 94` still builds the version 94 image (`patch/looks94.json`), which is the base of the look pack builder.
+
+Known limits in 132:
+- No grain in the live view; none in RAW. Grain was tried in P / A / S / M, single drive, JPEG; other modes (RAW+JPEG, HDR, bracketing, video) are untried.
+- The look pack builder and the web pages now support both bases (version 94 and 132, selectable). Look packs on the 132 base are statically checked but not yet tested on a camera.
+- EVF centring of the colour wheel is approximate; hiding looks is not available; the help text of one button-function option reads "Sector Sat".
+
+## 94 (superseded)
 
 The builder produces this version; the result must have sha1 `baf96f07b86f40aa91bb100a3658f64d9ed4dcf2`.
 
@@ -18,7 +38,7 @@ New in 94 compared with 88:
   builder run in WebAssembly (Pyodide, self-hosted in `docs/lut/pyodide/`); nothing is uploaded. The result zip carries `DCOLYMP/E1139999.BIN`,
   `HOW-TO-FLASH.txt` and the pack as `NAME.omlook.zip` (pack + its LUT files) to change looks later; the panel opens that zip and remembers the last pack.
   `om10mi_look.py --pack` takes the `.omlook.zip` too, and a missing LUT now says so ("LUT file NAME not found in --lut-dir / zip").
-- The builder now makes version 94 only (`patch/looks94.json`).
+- The builder made version 94 only (`patch/looks94.json`).
 
 Known limits in 94:
 - EVF centring of the colour wheel is approximate.

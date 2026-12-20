@@ -126,6 +126,7 @@ export function validateObject(L, obj, { size = 0 } = {}) {
   else {
     for (const k of Object.keys(b)) if (k !== "name" && k !== "sha1") err(w + ".base", "unknown key " + JSON.stringify(k));
     if (typeof b.sha1 !== "string" || !HEX40.test(b.sha1)) err(w + ".base", "sha1 must be 40 lower-case hex digits (the exact release image the pack is for)");
+    else if (Array.isArray(L.releases) && L.releases.length && !L.releases.some((r) => r.sha1 === b.sha1)) warn(w + ".base", "sha1 " + b.sha1.slice(0, 12) + "... is not a listed release (" + L.releases.map((r) => r.name).join(", ") + "): the builder will refuse this base");
     if (b.name !== undefined && !(typeof b.name === "string" && b.name.length <= 24)) err(w + ".base", "name must be a string of at most 24 characters");
   }
   const hid = pack.hidden === undefined ? [] : pack.hidden, ord = pack.order === undefined ? [] : pack.order;

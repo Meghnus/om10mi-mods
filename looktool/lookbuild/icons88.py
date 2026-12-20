@@ -188,7 +188,9 @@ def header(p1, iid):
 
 
 def fields(p0, s):
-    """{field: (id, value key)} of slot s"""
+    """{field: (id, value key)} of slot s.
+    The icon-field tables hold one row per picture-mode value, but v132 reorders some rows (Grainy Film row / clean value lists);
+    the row is therefore found by its key word (the picture-mode value) instead of assuming row index == value, which works on v94 and v132."""
     v = pm_value(s)
     out = {}
     for f, (a37, st, role) in FIELDS.items():
@@ -196,14 +198,20 @@ def fields(p0, s):
             va = ICONT_BASE + 4 * (v - 22)
             out[f] = (struct.unpack_from("<I", p0, va - P0_BASE)[0], None)
             continue
-        if f == "lvimg":
-            va = a37 - st * (37 - v) if v <= 36 else a37 + st * (v - 37)
-        else:
-            va = a37 - st * (36 - v) if v <= 35 else a37 + st * (v - 37)
-        if st == 12:
-            out[f] = (struct.unpack_from("<H", p0, va - P0_BASE)[0], struct.unpack_from("<I", p0, va - 6 - P0_BASE)[0])
-        else:
-            out[f] = (struct.unpack_from("<I", p0, va - P0_BASE)[0], struct.unpack_from("<I", p0, va - 4 - P0_BASE)[0])
+        key_at = 6 if st == 12 else 4
+        hit = None
+        for k in range(-18, 11):
+            va = a37 + k * st
+            key = struct.unpack_from("<I", p0, va - key_at - P0_BASE)[0]
+            if key != v:
+                continue
+            iid = struct.unpack_from("<H" if st == 12 else "<I", p0, va - P0_BASE)[0]
+            if hit is not None and hit != iid:
+                raise IconError("slot %d field %s: more than one id for picture-mode value %d (%s, %s)" % (s, f, v, hit, iid))
+            hit = iid
+        if hit is None:
+            raise IconError("slot %d field %s: no row for picture-mode value %d" % (s, f, v))
+        out[f] = (hit, v)
     return out
 
 

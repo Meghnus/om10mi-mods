@@ -1,4 +1,4 @@
-"""webbuild.py - entry of the in-browser build (Pyodide, see docs/lut/buildworker.js): your official firmware (or the unmodified version 94 image) + the pack + its LUT files -> the card-ready image.
+"""webbuild.py - entry of the in-browser build (Pyodide, see docs/lut/buildworker.js): your official firmware (or the unmodified v132 / v94 image named by the pack) + the pack + its LUT files -> the card-ready image.
 
     run(stock_bytes, pack_text, luts, name, progress, label) -> dict(ok, message, image, sha1, stock_sha1, howto)
 
@@ -24,7 +24,7 @@ def run(stock, pack_text, luts, name, progress, label="This file"):
                 fh.write(pack_text)
             res = G.build_all(bytes(stock), pack_path, lut_dir, progress, label)
         res["ok"] = True
-        res["howto"] = G.HOWTO % dict(name=name, sha1=res["sha1"], stock=res["origin"], changes="\n".join("  " + c for c in res["changes"]))
+        res["howto"] = G.HOWTO % dict(name=name, sha1=res["sha1"], stock=res["origin"], changes="\n".join("  " + c for c in res["changes"]), version=res.get("version", "132"))
         res["message"] = "done"
         return res
     except G.Stop as e:
