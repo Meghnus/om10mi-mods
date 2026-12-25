@@ -208,6 +208,12 @@ shown yet.
 - **Lightroom shows a colour temperature about 250-300 K lower than the camera.** This is stock behaviour on
   the E-M10 (Lightroom re-derives Kelvin through Adobe's profile); this project does not change the
   white-balance data ([issue #3](https://github.com/Meghnus/om10mi-mods/issues/3)).
+- **RAW Data Edit, Sector row (versions 94 and 132, probably earlier ones too):** stepping past the ends of the list clears
+  saved colour edits, and Cancel does not bring them back. Right after **Yellow** clears Hue / Sat / Light of the sector
+  edited last; left from the first entry (`-`) clears all sectors of that bank. Stop at the ends of the list. Your RAW
+  files are not changed. A fix is planned for the next version.
+- **No looks after flashing?** Check that you copied the file from `out/DCOLYMP`. The one in `out/RESTORE` is the
+  official firmware, for going back, and has no looks.
 - **Version 132:** the help text of one button-function option reads "Sector Sat". The colour wheel is centred in
   the EVF only approximately. Hiding looks (look pack builder) is not available.
 - **Version 132, grain:** it appears in the saved JPEG, not in the live view, and not in RAW files. The Acros red filter is
